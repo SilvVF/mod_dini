@@ -13,6 +13,10 @@ import * as json$0 from "../encoding/json/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function AcceptUpdate(modId: string, fileIds: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(1493831612, modId, fileIds);
+}
+
 export function CheckAllUpdates(): $CancellablePromise<void> {
     return $Call.ByID(198830812);
 }

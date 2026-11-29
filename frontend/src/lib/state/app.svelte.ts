@@ -1,6 +1,8 @@
 import { Events } from "@wailsio/runtime";
 import { ModService } from "../bindings/changeme";
 import { goto } from "$app/navigation";
+import huihuiIcon from "#lib/assets/huihui168.ico";
+import gamebananaIcon from "#lib/assets/gamebananaIcon.png";
 
 export const appState = $state({
   activeTool: "zzmi",
@@ -40,6 +42,16 @@ export function setActiveTool(toolId: string) {
     appState.activeTool = toolId;
     ModService.SetActiveTool(toolId);
   }
+}
+
+export function providerIcon(provider: string): string {
+  switch (provider) {
+    case "huihui":
+      return huihuiIcon;
+    case "gamebanana":
+      return gamebananaIcon;
+  }
+  return "";
 }
 
 export function toolName(toolId: string): string {

@@ -116,7 +116,7 @@ func (ms *ModService) applyPage(mod ModSaved, page SubmissionPage) (ModUpdate, e
 	mu := ModUpdate{
 		ModID:     mod.ID,
 		CheckedAt: time.Now().Unix(),
-		Updates:   diffFiles(mod.Packs, page.SubmissionFiles),
+		Updates:   diffFiles(mod, page.SubmissionFiles),
 	}
 	if err := ms.saveUpdate(mu); err != nil {
 		return ModUpdate{}, err
@@ -175,42 +175,95 @@ func (ms *ModService) LoadUpdates() (map[string]ModUpdate, error) {
 	return out, err
 }
 
-func diffFiles(packs []Pack, remote []SubmissionFile) []PackUpdate {
-	byFile := make(map[string]SubmissionFile, len(remote))
-	for _, f := range remote {
-		byFile[f.FileID] = f
+func diffFiles(mod ModSaved, remote []SubmissionFile) []PackUpdate {
+	if len(mod.SubmissionFiles) == 0 {
+		return nil // no baseline
 	}
 
-	var out []PackUpdate
-	seen := make(map[string]bool, len(packs))
-
-	for _, p := range packs {
-		seen[p.FileID] = true
-		f, ok := byFile[p.FileID]
-		if !ok {
-			out = append(out, PackUpdate{PackID: p.ID, FileID: p.FileID, Kind: UpdateFileRemoved})
-			continue
-		}
-		if fileChanged(p, f) {
-			out = append(out, PackUpdate{PackID: p.ID, FileID: p.FileID, Kind: UpdateFileChanged, Size: f.Size})
-		}
+	known := make(map[string]SubmissionFile, len(mod.SubmissionFiles))
+	for _, f := range mod.SubmissionFiles {
+		known[f.FileID] = f
 	}
+	packByFile := make(map[string]Pack, len(mod.Packs))
+	for _, p := range mod.Packs {
+		packByFile[p.FileID] = p
+	}
+	remoteIDs := make(map[string]bool, len(remote))
 
+	out := []PackUpdate{}
 	for _, f := range remote {
-		if !seen[f.FileID] {
+		remoteIDs[f.FileID] = true
+		k, wasKnown := known[f.FileID]
+		p, installed := packByFile[f.FileID]
+		switch {
+		case !wasKnown:
 			out = append(out, PackUpdate{FileID: f.FileID, Kind: UpdateFileAdded, Size: f.Size})
+		case installed && fileChanged(k, f):
+			out = append(out, PackUpdate{PackID: p.ID, FileID: f.FileID, Kind: UpdateFileChanged, Size: f.Size})
+		}
+	}
+	for _, p := range mod.Packs {
+		if !remoteIDs[p.FileID] {
+			out = append(out, PackUpdate{PackID: p.ID, FileID: p.FileID, Kind: UpdateFileRemoved})
 		}
 	}
 	return out
 }
 
-func fileChanged(p Pack, f SubmissionFile) bool {
-	if p.SourceMD5 != "" && f.MD5Checksum != "" {
-		return !strings.EqualFold(p.SourceMD5, f.MD5Checksum)
+func fileChanged(old, cur SubmissionFile) bool {
+	if old.MD5Checksum != "" && cur.MD5Checksum != "" {
+		return !strings.EqualFold(old.MD5Checksum, cur.MD5Checksum)
 	}
-	if p.SourceAddedAt == 0 {
-		return false // no baseline recorded (installed before this feature)
+	return cur.AddedAt > old.AddedAt
+}
+
+func (ms *ModService) AcceptUpdate(modId string, fileIds []string) error {
+	ctx, cancel := context.WithTimeout(ms.app.Context(), 30*time.Second)
+	defer cancel()
+
+	mod, err := ms.getMod(modId)
+	if err != nil {
+		return err
 	}
-	// fallback to date if source didnt provide md5
-	return f.AddedAt > p.SourceAddedAt
+	provider, err := ms.providers.Get(mod.Submission.Provider)
+	if err != nil {
+		return err
+	}
+	page, err := provider.Page(ctx, mod.Submission.SubmissionID)
+	if err != nil {
+		return err
+	}
+	mod, err = ms.updateMod(mod.ID, func(mod *ModSaved) error {
+		acceptFiles(mod, page.SubmissionFiles, fileIds) // merge by FileID; drop entries the remote no longer has
+		return nil
+	})
+
+	if err != nil {
+		return err
+	}
+
+	_, err = ms.applyPage(mod, page) // rediff and emit changed/deleted
+	return err
+}
+
+// merge accepted remote files into the stored snapshot, by FileID
+func acceptFiles(mod *ModSaved, remote []SubmissionFile, fileIDs []string) {
+	want := make(map[string]bool, len(fileIDs))
+	for _, id := range fileIDs {
+		want[id] = true
+	}
+	idx := make(map[string]int, len(mod.SubmissionFiles))
+	for i, f := range mod.SubmissionFiles {
+		idx[f.FileID] = i
+	}
+	for _, f := range remote {
+		if !want[f.FileID] {
+			continue
+		}
+		if i, ok := idx[f.FileID]; ok {
+			mod.SubmissionFiles[i] = f
+		} else {
+			mod.SubmissionFiles = append(mod.SubmissionFiles, f)
+		}
+	}
 }

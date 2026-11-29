@@ -30,6 +30,7 @@
   import {
     appState,
     getRouteForProvider,
+    providerIcon,
     setActiveTool,
     tools,
   } from "#lib/state/app.svelte.ts";
@@ -45,6 +46,11 @@
   import { appTheme } from "#lib/state/theme.svelte.ts";
   import { onMount } from "svelte";
   import { setModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
+  import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+  } from "#lib/components/ui/avatar/index.ts";
 
   let { children, data }: LayoutProps = $props();
 
@@ -224,17 +230,20 @@
                 <Play class="size-4" />
                 Launch game
               </ContextMenu.Item>
-              {#if tool.providers.length > 0}
-                <ContextMenu.Separator />
-                <ContextMenu.Label>Providers</ContextMenu.Label>
-                {#each tool.providers as provider (provider)}
-                  <ContextMenu.Item
-                    onSelect={() => handleOpenProvider(tool.id, provider)}
-                  >
-                    {provider}
-                  </ContextMenu.Item>
-                {/each}
-              {/if}
+              {#each tool.providers as provider (provider)}
+                <ContextMenu.Item
+                  class="gap-2.5"
+                  onSelect={() => handleOpenProvider(tool.id, provider)}
+                >
+                  <Avatar class="size-5">
+                    <AvatarImage src={providerIcon(provider)} alt="" />
+                    <AvatarFallback class="text-[10px]">
+                      {provider}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span class="capitalize">{provider}</span>
+                </ContextMenu.Item>
+              {/each}
             </ContextMenu.Content>
           </ContextMenu.Root>
         {/each}
@@ -247,9 +256,16 @@
             <Button
               variant="secondary"
               size="sm"
+              class="gap-2"
               href={getRouteForProvider(provider)}
             >
-              {provider}
+              <Avatar class="size-5">
+                <AvatarImage src={providerIcon(provider)} alt="" />
+                <AvatarFallback class="text-[10px]">
+                  {provider.slice(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span class="capitalize">{provider}</span>
             </Button>
           {/each}
         </div>

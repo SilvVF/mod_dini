@@ -10,6 +10,7 @@ export interface ModUpdates {
   has(modId: string): boolean;
   checkAll(): Promise<void>;
   check(modId: string): Promise<ModUpdate | null>;
+  accept(modId: string, fileIds: string[]): Promise<boolean>;
 }
 
 const MOD_UPDATES_KEY = Symbol("modUpdates");
@@ -24,6 +25,16 @@ export function setModUpdatesContext(initial: () => Record<string, ModUpdate>) {
     },
     has(modId) {
       return modId in this.updates;
+    },
+    async accept(modId, fileIds) {
+      if (fileIds.length === 0) return true;
+      try {
+        await ModService.AcceptUpdate(modId, fileIds);
+        return true;
+      } catch (e) {
+        console.log(e);
+        return false;
+      }
     },
     async check(modId) {
       if (this.checkingIds[modId]) return null;

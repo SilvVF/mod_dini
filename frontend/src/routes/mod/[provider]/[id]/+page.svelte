@@ -52,7 +52,9 @@
     RotateCw,
     Trash2,
     Wrench,
+    X,
   } from "@lucide/svelte";
+  import { tick } from "svelte";
 
   let { data }: PageProps = $props();
   const saved = getSavedModsContext();
@@ -141,6 +143,21 @@
     localMod ? !!updates.checkingIds[localMod.id] : false,
   );
 
+  // dismissing = accept the remote state without installing it
+  let dismissing = $state(false);
+
+  async function dismiss(fileIds: string[]) {
+    if (!localMod || dismissing || fileIds.length === 0) return;
+    dismissing = true;
+    try {
+      await updates.accept(localMod.id, fileIds);
+    } finally {
+      dismissing = false;
+    }
+  }
+
+  const dismissAll = () => dismiss(updateEntries.map((u) => u.fileId));
+
   function toggleSelected(packId: string, on: boolean) {
     deselected = on
       ? deselected.filter((id) => id !== packId)
@@ -191,6 +208,14 @@
 
   let dialogOpen = $state(false);
   let tab = $state("overview");
+
+  let tabsEl = $state<HTMLElement>();
+
+  async function openTab(value: string) {
+    tab = value;
+    await tick(); // let the new tab content render before measuring
+    tabsEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const tabs = [
     { value: "overview", label: "Overview", icon: Info },
@@ -507,7 +532,7 @@
         <Button
           variant="outline"
           class="shrink-0 gap-2 rounded-full bg-background/60 backdrop-blur"
-          onclick={() => (tab = "3d")}
+          onclick={() => openTab("3d")}
         >
           <Box class="size-4" />
           View in 3D
@@ -605,13 +630,27 @@
     <section class="rounded-2xl border border-primary/40 bg-card">
       <div class="flex items-center gap-3 border-b px-6 py-4">
         <div class={tile}><CircleArrowUp class="size-4" /></div>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <h2 class="font-semibold">Updates available</h2>
           <p class="text-sm text-muted-foreground">
             Choose which packs to update. Packs you leave unticked stay as they
             are.
           </p>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="shrink-0 gap-1.5 text-muted-foreground"
+          disabled={dismissing}
+          onclick={dismissAll}
+        >
+          {#if dismissing}
+            <Spinner data-icon="inline-start" />
+          {:else}
+            <X class="size-4" />
+          {/if}
+          Dismiss all
+        </Button>
       </div>
 
       {#if changedUpdates.length > 0}
@@ -633,6 +672,20 @@
               <span class="font-mono text-sm text-muted-foreground">
                 {formatSize(u.size)}
               </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-8 shrink-0 text-muted-foreground"
+                title="Dismiss this update"
+                aria-label="Dismiss this update"
+                disabled={dismissing}
+                onclick={(e) => {
+                  e.preventDefault(); // don't toggle the row's checkbox
+                  dismiss([u.fileId]);
+                }}
+              >
+                <X class="size-4" />
+              </Button>
             </label>
           {/each}
         </div>
@@ -664,98 +717,124 @@
             new {addedUpdates.length === 1 ? "file is" : "files are"} available that
             you haven't installed.
           </span>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!toolId}
-            onclick={() => (dialogOpen = true)}
-          >
-            Choose files
-          </Button>
+          <div class="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              class="text-muted-foreground"
+              disabled={dismissing}
+              onclick={() => dismiss(addedUpdates.map((u) => u.fileId))}
+            >
+              Dismiss
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!toolId}
+              onclick={() => (dialogOpen = true)}
+            >
+              Choose files
+            </Button>
+          </div>
         </div>
       {/if}
 
       {#if removedUpdates.length > 0}
-        <div class="border-t px-6 py-4 text-sm text-muted-foreground">
-          No longer on {submission.provider}:
-          {removedUpdates.map((u) => packLabel(u.packId)).join(", ")}. Your
-          local copies are untouched.
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"
+        >
+          <span class="text-sm text-muted-foreground">
+            No longer on {submission.provider}:
+            {removedUpdates.map((u) => packLabel(u.packId)).join(", ")}. Your
+            local copies are untouched.
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            class="text-muted-foreground"
+            disabled={dismissing}
+            onclick={() => dismiss(removedUpdates.map((u) => u.fileId))}
+          >
+            Dismiss
+          </Button>
         </div>
       {/if}
     </section>
   {/if}
 
-  <Tabs bind:value={tab}>
-    <TabsList>
-      {#each tabs as t (t.value)}
-        {@const Icon = t.icon}
-        <TabsTrigger value={t.value} class="gap-2">
-          <Icon class="size-4" />
-          {t.label}
-          {#if t.value === "files"}
-            <span class="text-muted-foreground">{files.length}</span>
-          {/if}
-        </TabsTrigger>
-      {/each}
-    </TabsList>
-
-    <TabsContent value="overview" class="mt-4 flex flex-col gap-4">
-      <section class="rounded-2xl border bg-card p-8">
-        <h2 class="mb-4 text-xl font-semibold">Description</h2>
-        {@html submission.description}
-      </section>
-
-      {#if submission.images && submission.images.length > 0}
-        <Gallery
-          shouldBlur={true}
-          images={submission.images}
-          nsfwSettings={{ disableBlur: false, blurStrength: 16 }}
-        />
-      {/if}
-    </TabsContent>
-
-    <TabsContent value="files" class="mt-4">
-      <section class="divide-y overflow-hidden rounded-2xl border bg-card">
-        {#each packages as pkg (pkg.pack.id)}
-          {@render fileRow(pkg)}
+  <div bind:this={tabsEl} class="scroll-mt-6">
+    <Tabs bind:value={tab}>
+      <TabsList>
+        {#each tabs as t (t.value)}
+          {@const Icon = t.icon}
+          <TabsTrigger value={t.value} class="gap-2">
+            <Icon class="size-4" />
+            {t.label}
+            {#if t.value === "files"}
+              <span class="text-muted-foreground">{files.length}</span>
+            {/if}
+          </TabsTrigger>
         {/each}
-      </section>
-    </TabsContent>
+      </TabsList>
 
-    <TabsContent value="3d" class="mt-4">
-      {#if localMod && isInstalled}
+      <TabsContent value="overview" class="mt-4 flex flex-col gap-4">
+        <section class="rounded-2xl border bg-card p-8">
+          <h2 class="mb-4 text-xl font-semibold">Description</h2>
+          {@html submission.description}
+        </section>
+
+        {#if submission.images && submission.images.length > 0}
+          <Gallery
+            shouldBlur={true}
+            images={submission.images}
+            nsfwSettings={{ disableBlur: false, blurStrength: 16 }}
+          />
+        {/if}
+      </TabsContent>
+
+      <TabsContent value="files" class="mt-4">
         <section class="divide-y overflow-hidden rounded-2xl border bg-card">
-          {#each installedPacks as pack, i (pack.id)}
-            <div class="flex items-center justify-between gap-4 px-6 py-4">
-              <span class="truncate font-semibold">
-                {pack.name || `Pack ${i + 1}`}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                class="gap-2"
-                disabled={isBusy(pack)}
-                onclick={(e) => openPreview(e, localMod.id, pack.id)}
-              >
-                <Box class="size-4" />
-                Preview
-              </Button>
-            </div>
+          {#each packages as pkg (pkg.pack.id)}
+            {@render fileRow(pkg)}
           {/each}
         </section>
-      {:else}
-        <section class="rounded-2xl border bg-card p-8 text-muted-foreground">
-          Install to view in 3D.
-        </section>
-      {/if}
-    </TabsContent>
-
-    {#each comingSoon as v (v)}
-      <TabsContent value={v} class="mt-4">
-        <section class="rounded-2xl border bg-card p-8 text-muted-foreground">
-          Not available yet.
-        </section>
       </TabsContent>
-    {/each}
-  </Tabs>
+
+      <TabsContent value="3d" class="mt-4">
+        {#if localMod && isInstalled}
+          <section class="divide-y overflow-hidden rounded-2xl border bg-card">
+            {#each installedPacks as pack, i (pack.id)}
+              <div class="flex items-center justify-between gap-4 px-6 py-4">
+                <span class="truncate font-semibold">
+                  {pack.name || `Pack ${i + 1}`}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  class="gap-2"
+                  disabled={isBusy(pack)}
+                  onclick={(e) => openPreview(e, localMod.id, pack.id)}
+                >
+                  <Box class="size-4" />
+                  Preview
+                </Button>
+              </div>
+            {/each}
+          </section>
+        {:else}
+          <section class="rounded-2xl border bg-card p-8 text-muted-foreground">
+            Install to view in 3D.
+          </section>
+        {/if}
+      </TabsContent>
+
+      {#each comingSoon as v (v)}
+        <TabsContent value={v} class="mt-4">
+          <section class="rounded-2xl border bg-card p-8 text-muted-foreground">
+            Not available yet.
+          </section>
+        </TabsContent>
+      {/each}
+    </Tabs>
+  </div>
 </div>
