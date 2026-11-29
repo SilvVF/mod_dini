@@ -39,6 +39,16 @@ export const ModRemoved = "mod-removed";
 export const ModUpdate = "mod-update";
 
 /**
+ * Name of the custom event "mod-update:changed".
+ */
+export const ModUpdateChanged = "mod-update:changed";
+
+/**
+ * Name of the custom event "mod-update:deleted".
+ */
+export const ModUpdateDeleted = "mod-update:deleted";
+
+/**
  * Name of the custom event "mods-loaded".
  */
 export const ModsLoaded = "mods-loaded";
@@ -52,4 +62,14 @@ export const ProcessEvent = "process-event";
  * Name of the custom event "setting-updated".
  */
 export const SettingUpdated = "setting-updated";
+
+/**
+ * Name of the custom event "updates-check:finished".
+ */
+export const UpdatesCheckFinished = "updates-check:finished";
+
+/**
+ * Name of the custom event "updates-check:started".
+ */
+export const UpdatesCheckStarted = "updates-check:started";
 

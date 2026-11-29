@@ -18,8 +18,10 @@
     ArchiveRestore,
     ArrowUpRight,
     Box,
+    CircleArrowUp,
     Ellipsis,
     LoaderCircle,
+    RefreshCw,
     RotateCcw,
     Snowflake,
     Trash2,
@@ -39,6 +41,10 @@
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
   import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
   import { Switch } from "#lib/components/ui/switch/index.ts";
+  import { getModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
+  import { formatDate } from "date-fns";
+  import DateDisplay from "./DateDisplay.svelte";
+  import { epochSecondsToDate } from "./utils";
 
   interface Props {
     item: GroupedCharacter;
@@ -51,6 +57,8 @@
 
   let { item, onClick, onDelete, onToggle, onRetry, conflict }: Props =
     $props();
+
+  const updates = getModUpdatesContext();
 
   const INSTALLING = [
     InstallState.InstallQueued,
@@ -119,6 +127,23 @@
   const detailsHref = $derived(
     `/mod/${submission?.provider}/${submission?.submissionId}`,
   );
+
+  const update = $derived(updates.updates[item.local.id] ?? undefined);
+  const updateCount = $derived(update?.updates?.length ?? 0);
+  const hasUpdate = $derived(updateCount > 0);
+  const checkingUpdate = $derived(!!updates.checkingIds[item.local.id]);
+  const canCheckUpdate = $derived(
+    ready && !!submission?.provider && !!submission?.submissionId,
+  );
+  const updateHint = $derived(
+    updateCount === 1
+      ? "1 file has an update"
+      : `${updateCount} files have updates`,
+  );
+
+  async function checkUpdate() {
+    updates.check(item.local.id);
+  }
 
   let menuOpen = $state(false);
 
@@ -196,15 +221,26 @@
       </Badge>
     {/if}
 
-    {#if cold && ready}
-      <Badge
-        variant="secondary"
-        class="absolute top-2 right-2 gap-1 text-sky-500"
-        title="Archived (cold storage)"
-      >
-        <Snowflake class="size-3" />
-        Archived
-      </Badge>
+    {#if ready && (hasUpdate || cold)}
+      <div class="absolute top-2 right-2 flex flex-col items-end gap-1">
+        {#if hasUpdate}
+          <Badge class="gap-1" title={updateHint}>
+            <CircleArrowUp class="size-3" />
+            Update
+          </Badge>
+        {/if}
+
+        {#if cold}
+          <Badge
+            variant="secondary"
+            class="gap-1 text-sky-500"
+            title="Archived (cold storage)"
+          >
+            <Snowflake class="size-3" />
+            Archived
+          </Badge>
+        {/if}
+      </div>
     {/if}
 
     {#if packs.length > 1}
@@ -307,6 +343,31 @@
                 </DropdownMenu.SubContent>
               </DropdownMenu.Sub>
               <DropdownMenu.Separator />
+            {/if}
+
+            {#if canCheckUpdate}
+              <DropdownMenu.Item
+                class={menuItem}
+                disabled={checkingUpdate}
+                onSelect={checkUpdate}
+              >
+                {#if checkingUpdate}
+                  <LoaderCircle class={cn(menuIcon, "animate-spin")} />
+                {:else}
+                  <RefreshCw class={menuIcon} />
+                {/if}
+                <div class="flex flex-col">
+                  Check for updates
+
+                  {#if update}
+                    <DateDisplay
+                      date={epochSecondsToDate(update.checkedAt)}
+                      prefix="checked:"
+                      class="text-xs mt-1 text-muted-foreground line-clamp-1"
+                    />
+                  {/if}
+                </div>
+              </DropdownMenu.Item>
             {/if}
 
             <DropdownMenu.Item

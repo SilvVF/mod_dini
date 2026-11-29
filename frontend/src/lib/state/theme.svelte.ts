@@ -3,6 +3,7 @@ import {
   parseTweakcnCss,
   type ThemeVars,
 } from "#lib/components/dini/theme-parse.ts";
+import { setTheme } from "mode-watcher";
 
 export const BUILT_IN_THEMES = [
   { id: "default", label: "Default" },
@@ -51,8 +52,13 @@ class ThemeState {
     ...this.custom.map(({ id, label }) => ({ id, label })),
   ]);
 
+  private syncModeWatcher() {
+    setTheme(this.current === "default" ? "" : this.current);
+  }
+
   constructor() {
     this.renderStyles();
+    this.syncModeWatcher();
     this.apply();
 
     Events.On(THEME_EVENT, (event) => {

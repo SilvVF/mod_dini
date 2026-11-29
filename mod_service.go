@@ -16,7 +16,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	singleflight "golang.org/x/sync/singleflight"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	bolt "go.etcd.io/bbolt"
@@ -26,16 +29,18 @@ var ErrPackNotCold = errors.New("pack is not cold")
 var ErrModBusy = errors.New("this mod is being installed or changed")
 
 type ModService struct {
-	app            *application.App
-	keybindsWindow *application.WebviewWindow
-	providers      ProviderRegistry
-	ks             *KeybindStore
-	fs             *FolderStore
-	db             *bolt.DB
-	sweeper        *Sweeper
-	settings       *SettingsStore
-	modLocks       sync.Map
-	pw             *ProcessWatcher
+	app             *application.App
+	keybindsWindow  *application.WebviewWindow
+	providers       ProviderRegistry
+	ks              *KeybindStore
+	fs              *FolderStore
+	db              *bolt.DB
+	sweeper         *Sweeper
+	settings        *SettingsStore
+	modLocks        sync.Map
+	pw              *ProcessWatcher
+	checkingUpdates atomic.Bool
+	updateFlight    singleflight.Group
 }
 
 func NewModService(app *application.App, db *bolt.DB) *ModService {
@@ -327,15 +332,33 @@ func (ms *ModService) UpdateKey(update ModKeybindUpdate) error {
 	return ms.ks.UpdateKey(update)
 }
 
+func (ms *ModService) CurrentBindsForTool(toolId ToolID) ([]ModKeyBindPreset, error) {
+
+	modMap, err := ms.Initial()
+	if err != nil {
+		return nil, err
+	}
+
+	mods := slices.Collect(maps.Values(modMap))
+
+	binds := make([]ModKeyBindPreset, len(mods))
+	for i, m := range mods {
+		preset, _ := ms.ks.getCurrentKeybinds(m)
+		binds[i] = preset
+	}
+
+	return binds, nil
+}
+
 func (ms *ModService) GetCurrentBinds(modId string) (ModKeyBindPreset, error) {
 	return ms.ks.GetCurrent(modId)
 }
 
-func (ms *ModService) GetKeybind(modId string) (map[string]ModKeyBindPreset, error) {
+func (ms *ModService) GetKeybindPreset(modId string) (map[string]ModKeyBindPreset, error) {
 	return ms.ks.GetForMod(modId)
 }
 
-func (ms *ModService) GetKeyBinds() (map[string]map[string]ModKeyBindPreset, error) {
+func (ms *ModService) GetKeyBindsPresets() (map[string]map[string]ModKeyBindPreset, error) {
 	return ms.ks.GetAll()
 }
 
@@ -365,7 +388,7 @@ func (ms *ModService) Initial() (map[string]ModSaved, error) {
 }
 
 func (ms *ModService) toolRoot(toolID ToolID) (string, error) {
-	root, err := GetSetting[string](ms.settings, toolID+".folder")
+	root, err := GetSetting[string](ms.settings, toolFolderKey(toolID))
 	if err != nil {
 		return "", err
 	}
@@ -387,6 +410,27 @@ func (ms *ModService) getMod(id string) (ModSaved, error) {
 		return json.Unmarshal(data, &mod)
 	})
 	return mod, err
+}
+
+type ModInfoUpdate struct {
+	Name        *string
+	CharacterId *string
+}
+
+func (ms *ModService) UpdateInfo(modId string, update ModInfoUpdate) error {
+	_, err := ms.updateMod(modId, func(mod *ModSaved) error {
+		if update.Name != nil {
+			mod.Submission.Name = *update.Name
+		}
+		if update.CharacterId != nil {
+			mod.CharacterId = *update.CharacterId
+			mod.CharacterSource = "user"
+		}
+
+		return nil
+	})
+
+	return err
 }
 
 func (ms *ModService) EnablePacks(modID string, ids []string) error {
@@ -442,7 +486,6 @@ func (ms *ModService) deactivate(mod ModSaved, p Pack) error {
 	}
 
 	if _, err := ms.updatePack(mod.ID, p.ID, func(cur *Pack) error {
-		cur.Enabled = false
 		cur.Storage = StorageWarm
 		cur.DisabledAt = time.Now().Unix()
 		return nil
@@ -475,12 +518,18 @@ func (ms *ModService) activate(mod ModSaved, p Pack) error {
 		return fmt.Errorf("cannot activate pack %s in storage state %d", p.ID, p.Storage)
 	}
 
+	hash, size, err := dirMD5(paths.active)
+	if err != nil {
+		return err
+	}
+
 	if _, err := ms.updatePack(mod.ID, p.ID, func(cur *Pack) error {
-		cur.Enabled = true
 		cur.Storage = StorageActive
 		cur.DisabledAt = 0
 		cur.ArchiveFormat = ""
 		cur.ArchiveSize = 0
+		cur.Manifest.Hash = hash
+		cur.Manifest.Size = size
 		return nil
 	}); err != nil {
 		return err
@@ -603,7 +652,7 @@ func expectedPath(paths packPaths, state StorageState) string {
 	}
 }
 
-func (ms *ModService) Remove(modId string, deleteKeybinds bool) error {
+func (ms *ModService) Remove(modId string, deleteMeta bool) error {
 
 	ms.sweeper.CancelAndWait(modId)
 
@@ -631,11 +680,13 @@ func (ms *ModService) Remove(modId string, deleteKeybinds bool) error {
 			return err
 		}
 
-		if deleteKeybinds {
+		if deleteMeta {
 			keybinds := tx.Bucket(KEYBIND_BUCKET)
 			if keybinds != nil {
 				keybinds.DeleteBucket([]byte(mod.ID))
 			}
+
+			cleanModUpdates(tx, mod.ID)
 		}
 
 		return nil
@@ -767,6 +818,12 @@ func (ms *ModService) Page(providerId, pageId string) (SubmissionPage, error) {
 	if meta, ok := ms.resolveModMeta(providerId, p.Submission.Category); ok {
 		p.ResolvedToolId = &meta.ToolID
 		p.Submission.Hero = &meta.Hero
+	}
+
+	// TODO(update the submission for the mod)
+	// sets the updates for the mod based on new page
+	if mod, err := ms.getMod(p.Submission.Provider + ":" + p.Submission.SubmissionID); err == nil {
+		ms.applyPage(mod, p)
 	}
 
 	log.Println("resolved", p.Submission.Hero, p.ResolvedToolId)

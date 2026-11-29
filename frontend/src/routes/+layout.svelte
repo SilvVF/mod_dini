@@ -8,6 +8,7 @@
     Keyboard,
     LoaderCircle,
     MoonIcon,
+    Play,
     Settings,
     SunIcon,
     TriangleAlert,
@@ -19,6 +20,7 @@
     setSettingsContext,
   } from "#lib/contexts/settings.svelte.ts";
   import * as Dialog from "#lib/components/ui/dialog/index.ts";
+  import * as ContextMenu from "#lib/components/ui/context-menu/index.ts";
   import { navigating, page } from "$app/state";
   import { Category } from "#lib/bindings/changeme/models.ts";
   import { goto } from "$app/navigation";
@@ -42,10 +44,11 @@
   import ThemeSelect from "#lib/components/dini/ThemeSelect.svelte";
   import { appTheme } from "#lib/state/theme.svelte.ts";
   import { onMount } from "svelte";
+  import { setModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
 
   let { children, data }: LayoutProps = $props();
 
-  const initial = appTheme.current === "default" ? "" : appTheme.current;
+  const settingsHref = `/settings/${Category.CategoryMods}`;
 
   onMount(() => {
     const route = page.url.searchParams.get("route");
@@ -63,6 +66,7 @@
     () => data.mods,
     () => data.presets,
   );
+  setModUpdatesContext(() => data.updates);
   setSettingsContext(() => data.settings);
   setProcessContext();
 
@@ -77,6 +81,7 @@
     tools.find((t) => t.id === appState.activeTool)!,
   );
   const category = $derived(page.state.settings?.category);
+  const isKeybindsRoute = $derived(page.route.id === "/keybinds");
 
   let loading = $state(false);
   let progress = $state(0);
@@ -88,11 +93,7 @@
         page.state.preview?.modId,
         page.state.preview?.packId,
       ],
-      queryFn: () =>
-        ModService.PreviewPack(
-          page.state.preview!.modId,
-          page.state.preview!.packId,
-        ),
+      queryFn: handlePreviewPack,
       gcTime: 60_000,
       retry: false,
       enabled: page.state.preview !== undefined,
@@ -122,13 +123,38 @@
     return () => clearTimeout(timer);
   });
 
-  function openSettings(e: MouseEvent, category: Category) {
+  function handlePreviewPack() {
+    const { modId, packId } = page.state.preview!;
+    return ModService.PreviewPack(modId, packId);
+  }
+
+  function handleOpenKeybinds() {
+    ModService.OpenKeybindsWindow();
+  }
+
+  function handleLaunchTool(toolId: string) {
+    ModService.StartGame(toolId);
+  }
+
+  function handleOpenProvider(toolId: string, provider: string) {
+    setActiveTool(toolId);
+    const route = getRouteForProvider(provider);
+    if (route) {
+      goto(route);
+    }
+  }
+
+  function handleBack() {
+    history.back();
+  }
+
+  function handleOpenSettings(e: MouseEvent) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
       return;
     e.preventDefault();
-    goto(`/settings/${category}`, {
+    goto(settingsHref, {
       shallow: true,
-      state: { settings: { category } },
+      state: { settings: { category: Category.CategoryMods } },
     });
   }
 </script>
@@ -137,75 +163,122 @@
   <link rel="icon" href={favicon} />
 </svelte:head>
 
-<ModeWatcher defaultTheme={initial} />
+<ModeWatcher />
 <QueryClientProvider client={queryClient}>
   <div class="flex flex-col overflow-clip">
     <header
       class={cn(
-        "relative flex h-[10vh] shrink-0 items-center justify-start border-b px-4",
-        page.route.id === "/keybinds" && "hidden",
+        "bg-background/80 relative flex h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur",
+        isKeybindsRoute && "hidden",
       )}
     >
-      <NavBar class="mr-4 w-96 shrink" />
-      <ThemeSelect />
-      <Button onclick={toggleMode} variant="outline" size="icon">
-        <SunIcon
-          class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
-        />
-        <MoonIcon
-          class="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all! dark:scale-100 dark:rotate-0"
-        />
-        <span class="sr-only">Toggle theme</span>
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        href={`/settings/${Category.CategoryMods}`}
-        onclick={(e) => openSettings(e, Category.CategoryMods)}
-      >
-        <Settings class="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onclick={() => ModService.OpenKeybindsWindow()}
-      >
-        <Keyboard class="size-4" />
-      </Button>
-      <div class="flex items-center gap-3">
-        {#each tools as tool}
+      <NavBar class="w-96 shrink" />
+
+      <div class="bg-border h-6 w-px"></div>
+
+      <nav class="flex items-center gap-1">
+        {#each tools as tool (tool.id)}
           {@const active = appState.activeTool === tool.id}
-          <Button
-            variant="ghost"
-            size="icon"
-            class={cn(
-              "size-11 shrink-0 rounded-xl border-2 p-0 transition-all",
-              active ? "border-primary" : "border-transparent",
-            )}
-            onclick={() => setActiveTool(tool.id)}
-            aria-label={tool.id}
-          >
-            <span class="relative flex size-9 items-center justify-center">
-              <img
-                src={tool.src}
-                alt={tool.id}
-                class={cn(
-                  "size-9 rounded-lg object-cover transition-opacity",
-                  active ? "opacity-100" : "opacity-50",
-                )}
-              />
-              {#if processState.running(tool.process)}
-                <LoaderCircle
-                  class="absolute size-5 animate-spin text-primary"
-                  strokeWidth={2.5}
-                />
+          {@const running = processState.running(tool.process)}
+          <ContextMenu.Root>
+            <ContextMenu.Trigger>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="icon"
+                  class={cn(
+                    "size-10 rounded-xl",
+                    active && "bg-accent ring-primary ring-2",
+                  )}
+                  onclick={() => setActiveTool(tool.id)}
+                  aria-label={tool.id}
+                >
+                  <span
+                    class="relative flex size-8 items-center justify-center"
+                  >
+                    <img
+                      src={tool.src}
+                      alt={tool.id}
+                      class={cn(
+                        "size-8 rounded-lg object-cover transition-opacity",
+                        active ? "opacity-100" : "opacity-60 hover:opacity-100",
+                      )}
+                    />
+                    {#if running}
+                      <LoaderCircle
+                        class="text-primary absolute size-5 animate-spin"
+                        strokeWidth={2.5}
+                      />
+                    {/if}
+                  </span>
+                </Button>
+              {/snippet}
+            </ContextMenu.Trigger>
+
+            <ContextMenu.Content class="w-48">
+              <ContextMenu.Item
+                disabled={running}
+                onSelect={() => handleLaunchTool(tool.id)}
+              >
+                <Play class="size-4" />
+                Launch game
+              </ContextMenu.Item>
+              {#if tool.providers.length > 0}
+                <ContextMenu.Separator />
+                <ContextMenu.Label>Providers</ContextMenu.Label>
+                {#each tool.providers as provider (provider)}
+                  <ContextMenu.Item
+                    onSelect={() => handleOpenProvider(tool.id, provider)}
+                  >
+                    {provider}
+                  </ContextMenu.Item>
+                {/each}
               {/if}
-            </span>
-          </Button>
+            </ContextMenu.Content>
+          </ContextMenu.Root>
         {/each}
-        {#each activeToolConfig.providers as provider}
-          <Button href={getRouteForProvider(provider)}>{provider}</Button>
-        {/each}
+      </nav>
+
+      {#if activeToolConfig.providers.length > 0}
+        <div class="bg-border h-6 w-px"></div>
+        <div class="flex items-center gap-1.5">
+          {#each activeToolConfig.providers as provider (provider)}
+            <Button
+              variant="secondary"
+              size="sm"
+              href={getRouteForProvider(provider)}
+            >
+              {provider}
+            </Button>
+          {/each}
+        </div>
+      {/if}
+
+      <div class="ml-auto flex items-center gap-1">
+        <ThemeSelect />
+        <Button onclick={toggleMode} variant="ghost" size="icon">
+          <SunIcon
+            class="size-4 scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
+          />
+          <MoonIcon
+            class="absolute size-4 scale-0 rotate-90 transition-all! dark:scale-100 dark:rotate-0"
+          />
+          <span class="sr-only">Toggle theme</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          href={settingsHref}
+          onclick={handleOpenSettings}
+        >
+          <Settings class="size-4" />
+          <span class="sr-only">Settings</span>
+        </Button>
+        <Button variant="ghost" size="icon" onclick={handleOpenKeybinds}>
+          <Keyboard class="size-4" />
+          <span class="sr-only">Keybinds</span>
+        </Button>
       </div>
 
       {#if loading}
@@ -225,7 +298,7 @@
     <Dialog.Root
       open={!!page.state.settings}
       onOpenChange={(open) => {
-        if (!open) history.back();
+        if (!open) handleBack();
       }}
     >
       <Dialog.Content
@@ -241,7 +314,7 @@
                 replace: true,
                 state: { settings: { category: c } },
               })}
-            onclose={() => history.back()}
+            onclose={handleBack}
           />
         {/if}
       </Dialog.Content>
@@ -250,7 +323,7 @@
     <Dialog.Root
       open={!!page.state.preview}
       onOpenChange={(open) => {
-        if (!open) history.back();
+        if (!open) handleBack();
       }}
     >
       <Dialog.Content
@@ -264,7 +337,7 @@
             pack={preview.data.pack}
             payload={preview.data.payload}
             embedded
-            onClose={() => history.back()}
+            onClose={handleBack}
           />
         {:else if preview.isError}
           <div
@@ -281,9 +354,7 @@
               <Button variant="outline" onclick={() => preview.refetch()}>
                 Retry
               </Button>
-              <Button variant="ghost" onclick={() => history.back()}>
-                Close
-              </Button>
+              <Button variant="ghost" onclick={handleBack}>Close</Button>
             </div>
           </div>
         {:else}

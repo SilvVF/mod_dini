@@ -2,9 +2,20 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"path/filepath"
 )
+
+const (
+	ActiveTool    SettingsKey = "tool.active"
+	XXMIFolder    SettingsKey = "xxmi.folder"
+	WWMIFolder    SettingsKey = "wwmi.folder"
+	SRMIFolder    SettingsKey = "srmi.folder"
+	ZZMIFolder    SettingsKey = "zzmi.folder"
+	GIMIFolder    SettingsKey = "gimi.folder"
+	NSFWImagePref SettingsKey = "show.nsfw.images"
+)
+
+type SettingsKey string
 
 func (ms *ModService) Settings() ([]Setting, error) {
 	return ms.settings.All()
@@ -14,7 +25,7 @@ func (ms *ModService) OnSettingAction(key string, action string) error {
 	return ms.settings.DoAction(key, action)
 }
 
-func (ms *ModService) UpdateSetting(key string, value json.RawMessage) error {
+func (ms *ModService) UpdateSetting(key SettingsKey, value json.RawMessage) error {
 	_, err := ms.settings.SetValue(key, value)
 	return err
 }
@@ -25,14 +36,14 @@ func (ms *ModService) SetActiveTool(toolId ToolID) error {
 		return err
 	}
 
-	_, err = ms.settings.SetValue("tool.active", raw)
+	_, err = ms.settings.SetValue(ActiveTool, raw)
 	return err
 }
 
 func (ms *ModService) rescanXXMI() error {
 	path, _ := getXXMILocation()
 	if path != "" {
-		_, err := SetSettingValue(ms.settings, "xxmi.folder", path)
+		_, err := SetSettingValue(ms.settings, XXMIFolder, path)
 		return err
 	}
 
@@ -40,9 +51,9 @@ func (ms *ModService) rescanXXMI() error {
 }
 
 func (ms *ModService) setModFolder(toolId ToolID, reset bool) error {
-	settingsKey := fmt.Sprintf("%s.folder", toolId)
+	settingsKey := toolFolderKey(toolId)
 	if reset {
-		path, err := GetSetting[string](ms.settings, "xxmi.folder")
+		path, err := GetSetting[string](ms.settings, XXMIFolder)
 		if err != nil || path == "" {
 			return err
 		}
@@ -68,7 +79,7 @@ func (ms *ModService) setModFolder(toolId ToolID, reset bool) error {
 func (ms *ModService) DefaultSettings() []Setting {
 	return []Setting{
 		NewText(
-			"zzmi.folder",
+			ZZMIFolder,
 			CategoryFolders,
 			"ZenlessZoneZero Mods Folder",
 			"",
@@ -142,24 +153,8 @@ func (ms *ModService) DefaultSettings() []Setting {
 				return ms.rescanXXMI()
 			}).
 			MakeUneditable(),
-		// ---- General ----
 		NewDropdown(
-			"general.language",
-			CategoryGeneral,
-			"Language",
-			"The language of the app's menus and messages. It changes right away.",
-			[]Option{
-				{Value: "en", Label: "English"},
-				{Value: "de", Label: "Deutsch"},
-				{Value: "ja", Label: "日本語"},
-			},
-			"en",
-		).
-			WithSection("General").
-			WithIcon("globe").
-			WithKeywords("locale", "translation"),
-		NewDropdown(
-			"tool.active",
+			ActiveTool,
 			CategoryGeneral,
 			"Tool",
 			"Set the active tool",
@@ -175,33 +170,13 @@ func (ms *ModService) DefaultSettings() []Setting {
 			WithIcon("globe").
 			WithKeywords("active", "tool"),
 		NewToggle(
-			"general.hide_unconfigured_games",
-			CategoryGeneral,
-			"Hide games that aren't set up",
-			"Leaves games without an XXMI folder out of the game list. They come back when you turn this off.",
-			false,
-		).
-			WithSection("General").
-			WithIcon("layout-grid"),
-		NewToggle(
-			"show.nsfw.images",
+			NSFWImagePref,
 			CategoryGeneral,
 			"Show nsfw images",
 			"shows nsfw images without bluring by default when enabled",
 			false,
-		).WithSection("General").WithIcon("eye"),
-		NewDropdown(
-			"appearance.theme",
-			CategoryAppearance,
-			"Theme",
-			"Fine-tune colors, cards and the background in Customize.",
-			[]Option{
-				{Value: "dark", Label: "Dark", Icon: "theme-dark"},
-				{Value: "light", Label: "Light", Icon: "theme-light"},
-			},
-			"dark",
 		).
-			WithSection("Appearance").
-			WithIcon("palette"),
+			WithSection("General").
+			WithIcon("eye"),
 	}
 }

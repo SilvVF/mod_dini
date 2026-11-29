@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { StorageState } from "#lib/bindings/changeme/models.ts";
   import Keybinds from "#lib/components/dini/Keybinds.svelte";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
   import { appState } from "#lib/state/app.svelte.ts";
@@ -14,7 +15,9 @@
   const localCharacterNames = $derived.by(() => {
     const nameMap: { [key: string]: string } = {};
     for (const folder of Object.values(characters)) {
-      for (const [provider, categoryId] of Object.entries(folder.sources ?? {})) {
+      for (const [provider, categoryId] of Object.entries(
+        folder.sources ?? {},
+      )) {
         nameMap[`${provider}:${categoryId}`] = folder.name;
       }
     }
@@ -25,13 +28,15 @@
     const enabledMods = Object.values(saved.mods).filter(
       (mod) =>
         mod.toolId === appState.activeTool &&
-        mod.packages?.some((p) => p.enabled),
+        mod.packages?.some((p) => p.storage === StorageState.StorageActive),
     );
 
     return enabledMods.map((mod) => ({
       mod,
-      name: localCharacterNames[`${mod.submission.provider}:${mod.submission.category}`],
-      presets: Object.values(data.keybinds[mod.id]),
+      name: localCharacterNames[
+        `${mod.submission.provider}:${mod.submission.category}`
+      ],
+      presets: data.keybinds.filter((bind) => bind.modId === mod.id),
     }));
   });
 </script>

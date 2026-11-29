@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -161,20 +165,21 @@ func (ms *ModService) downloadPackage(
 		return fmt.Errorf("extract: %w", err)
 	}
 
-	size, err := DirSize(dst)
+	hash, size, err := dirMD5(dst)
 	if err != nil {
-		return fmt.Errorf("stat extracted dir: %w", err)
+		return err
 	}
 
 	pkg, err = ms.updatePack(mod.ID, pkg.ID, func(p *Pack) error {
 		p.State = InstallReady
 		p.Storage = StorageActive
-		p.Enabled = true
 		p.FileID = subFile.FileID
+		p.SourceAddedAt = subFile.AddedAt
+		p.SourceMD5 = subFile.MD5Checksum
 		p.Manifest = ManifestEntry{
 			RelPath: relPath,
 			Size:    size,
-			Hash:    subFile.MD5Checksum,
+			Hash:    hash,
 		}
 		return nil
 	})
@@ -268,4 +273,60 @@ func (cw *countingWriter) Write(p []byte) (int, error) {
 	cw.count += int64(n)
 	cw.onProgress(cw.count)
 	return n, nil
+}
+
+func dirMD5(root string) (sum string, size int64, err error) {
+	h := md5.New()
+
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		rel = strings.ToLower(filepath.ToSlash(rel)) // match your normalized RelPath
+
+		// path goes in first, with a NUL separator so "a"+"bc" can't collide with "ab"+"c"
+		io.WriteString(h, rel)
+		h.Write([]byte{0})
+
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+
+		n, err := io.Copy(h, f)
+		if err != nil {
+			return err
+		}
+		size += n
+		h.Write([]byte{0})
+		return nil
+	})
+	if err != nil {
+		return "", 0, err
+	}
+	return hex.EncodeToString(h.Sum(nil)), size, nil
+}
+
+func fileMD5(path string) (string, int64, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", 0, err
+	}
+	defer f.Close()
+
+	h := md5.New()
+	size, err := io.Copy(h, f)
+	if err != nil {
+		return "", 0, err
+	}
+	return hex.EncodeToString(h.Sum(nil)), size, nil
 }

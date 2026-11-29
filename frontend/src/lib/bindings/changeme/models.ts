@@ -148,6 +148,11 @@ export interface ManifestEntry {
     "hash": string;
 }
 
+export interface ModInfoUpdate {
+    "Name": string | null;
+    "CharacterId": string | null;
+}
+
 export interface ModKeyBind {
     "packId": string;
     "section": string;
@@ -190,6 +195,12 @@ export interface ModSaved {
     "packages": Pack[] | null;
 }
 
+export interface ModUpdate {
+    "modId": string;
+    "checkedAt": number;
+    "updates": PackUpdate[] | null;
+}
+
 /**
  * Option is one choice of a dropdown, segmented control or multiselect.
  */
@@ -210,12 +221,17 @@ export interface Pack {
      * download/extract lifecycle, unchanged
      */
     "state": InstallState;
+    "manifest": ManifestEntry;
 
     /**
-     * kept for the UI; always Storage == StorageActive
+     * MD5 of the archive that was installed
      */
-    "enabled": boolean;
-    "manifest": ManifestEntry;
+    "sourceMd5": string;
+
+    /**
+     * SubmissionFile.AddedAt at install time
+     */
+    "sourceAddedAt": number;
 
     /**
      * storage tiering
@@ -247,6 +263,16 @@ export interface PackPreview {
     "payload": mod3d$0.ViewerPayload | null;
     "mod": ModSaved;
     "pack": Pack;
+}
+
+export interface PackUpdate {
+    /**
+     * empty for UpdateFileAdded
+     */
+    "packId": string;
+    "fileId": string;
+    "kind": UpdateKind;
+    "size": number;
 }
 
 export interface Preset {
@@ -339,6 +365,21 @@ export interface Setting {
     "default": json$0.RawMessage;
     "value"?: json$0.RawMessage;
 }
+
+export enum SettingsKey {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    ActiveTool = "tool.active",
+    XXMIFolder = "xxmi.folder",
+    WWMIFolder = "wwmi.folder",
+    SRMIFolder = "srmi.folder",
+    ZZMIFolder = "zzmi.folder",
+    GIMIFolder = "gimi.folder",
+    NSFWImagePref = "show.nsfw.images",
+};
 
 export enum SortBy {
     /**
@@ -476,4 +517,26 @@ export const ToolID = {
     SRMI: "srmi",
     GIMI: "gimi",
     WWMI: "wwmi",
+};
+
+export enum UpdateKind {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * same FileID, different MD5 / AddedAt
+     */
+    UpdateFileChanged = "changed",
+
+    /**
+     * FileID no longer on the provider
+     */
+    UpdateFileRemoved = "removed",
+
+    /**
+     * new file, not in any pack
+     */
+    UpdateFileAdded = "added",
 };

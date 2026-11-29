@@ -5,10 +5,13 @@
   import LaunchBar from "./LaunchBar.svelte";
   import { getProcessContext } from "#lib/contexts/process.svelte.js";
   import { tools } from "#lib/state/app.svelte.js";
+  import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.js";
+  import type { CharacterFolder } from "#lib/bindings/changeme/models.js";
 
   let {
     config,
     selectedMod = null,
+    folders,
     onselectmod,
     onclosemod,
     onopenfolder,
@@ -19,11 +22,30 @@
     onstart,
   }: SidebarProps = $props();
 
+  const saved = getSavedModsContext();
   const activeCount = $derived(config.launchVanilla ? 0 : config.stats.loaded);
   const processState = getProcessContext();
-  
-  const process = $derived(tools.find(t => t.id === config.game.id)?.process)
-  const gameRunning = $derived(process ? processState.running(process) : undefined)
+
+  const process = $derived(tools.find((t) => t.id === config.game.id)?.process);
+  const gameRunning = $derived(
+    process ? processState.running(process) : undefined,
+  );
+
+function handleRecategorize(folder: CharacterFolder) {
+    if (!selectedMod) return;
+    saved.updateInfo(selectedMod.id, {
+      Name: null,
+      CharacterId: folder.name,
+    });
+  }
+
+  function handleRename(name: string) {
+    if (!selectedMod) return;
+    saved.updateInfo(selectedMod.id, {
+      Name: name,
+      CharacterId: null,
+    });
+  }
 </script>
 
 <aside
@@ -47,8 +69,11 @@
             mod={selectedMod}
             onTogglePack={(pack) => onTogglePack(selectedMod, pack)}
             onclose={onclosemod}
+            folders={folders}
             onopenfolder={() => onopenfolder?.(selectedMod)}
             onopenlink={() => onopenlink?.(selectedMod)}
+            onrename={handleRename}
+            onrecategorize={handleRecategorize}
           />
         {/key}
       {/if}

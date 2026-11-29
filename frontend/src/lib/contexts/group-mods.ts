@@ -68,7 +68,10 @@ export function groupModsByFolders(
   const modsByCategory = new Map<string, ModSaved[]>();
 
   for (const mod of mods) {
-    const key = `${mod.submission.provider}:${mod.submission.category}`;
+    const key =
+      mod.characterId !== ""
+        ? `local:${mod.characterId}`
+        : `${mod.submission.provider}:${mod.submission.category}`;
     const items = modsByCategory.get(key);
 
     if (items) {

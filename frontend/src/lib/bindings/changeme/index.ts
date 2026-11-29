@@ -11,9 +11,11 @@ export {
     EventType,
     InstallState,
     Kind,
+    SettingsKey,
     SortBy,
     StorageState,
-    ToolID
+    ToolID,
+    UpdateKind
 } from "./models.js";
 
 export type {
@@ -24,13 +26,16 @@ export type {
     FolderConfig,
     ListParams,
     ManifestEntry,
+    ModInfoUpdate,
     ModKeyBind,
     ModKeyBindPreset,
     ModKeybindUpdate,
     ModSaved,
+    ModUpdate,
     Option,
     Pack,
     PackPreview,
+    PackUpdate,
     Preset,
     PresetItem,
     ProcessEvent,

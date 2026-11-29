@@ -4,6 +4,7 @@ import {
   ModService,
   StorageState,
   type DataProgress,
+  type ModInfoUpdate,
   type ModSaved,
   type Pack,
   type Preset,
@@ -19,13 +20,18 @@ export interface SavedMods {
   presets: Record<number, Preset>;
   dlProgress: Record<string, DataProgress>;
   add(sub: Submission, files: SubmissionFile[], packs: Pack[]): void;
+  updateInfo(modId: string, info: ModInfoUpdate): void;
   setAsEnabledPkgs(id: string, ids: string[]): void;
   enablePkg(modId: string, id: string): void;
   toggleAllPkgs(id: string): void;
   remove(modID: string): void;
   createPresetFromActivePacks(name: string, toolId: string): void;
   createPreset(name: string, toolId: string, modIds?: string[]): void;
-  createPresetFromItems(name: string, toolId: string, items: PresetItem[]): void;
+  createPresetFromItems(
+    name: string,
+    toolId: string,
+    items: PresetItem[],
+  ): void;
   removeFromPreset(presetId: number, modId: string): void;
   renamePreset(presetId: number, name: string): void;
   enablePreset(presetId: number): void;
@@ -57,10 +63,15 @@ export function setSavedModsContext(
     remove(modID) {
       ModService.Remove(modID, true);
     },
+    updateInfo(modId, info) {
+      ModService.UpdateInfo(modId, info);
+    },
     toggleAllPkgs(id) {
       const mod = this.mods[id];
       if (!mod) return;
-      const anyEnabled = mod.packages?.some((p) => p.enabled);
+      const anyEnabled = mod.packages?.some(
+        (p) => p.storage === StorageState.StorageActive,
+      );
       if (anyEnabled) {
         this.setAsEnabledPkgs(mod.id, []);
       } else {
@@ -78,7 +89,9 @@ export function setSavedModsContext(
       if (!mod || !mod.packages) return;
 
       const enabled = new Set(
-        mod.packages.filter((p) => p.enabled).map((p) => p.id),
+        mod.packages
+          .filter((p) => p.storage === StorageState.StorageActive)
+          .map((p) => p.id),
       );
       if (enabled.has(id)) {
         enabled.delete(id);

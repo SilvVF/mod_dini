@@ -875,7 +875,7 @@
       <LibraryConfig
         {config}
         {selectedMod}
-        folders={["Character", "Others"]}
+        folders={characters.map(it => it[1])}
         onTogglePack={(mod: ModSaved, pkg: Pack) =>
           saved.enablePkg(mod.id, pkg.id)}
         onselectmod={(id: string) => (selectedModId = id)}

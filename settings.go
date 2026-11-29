@@ -251,9 +251,9 @@ func (st *SettingsStore) All() ([]Setting, error) {
 	return out, err
 }
 
-func GetSetting[T any](st *SettingsStore, key string) (T, error) {
+func GetSetting[T any](st *SettingsStore, key SettingsKey) (T, error) {
 	var value T
-	s, err := st.Get(key)
+	s, err := st.Get(string(key))
 	if err != nil {
 		return value, err
 	}
@@ -350,7 +350,7 @@ func (s Setting) hasOption(v string) bool {
 	return slices.ContainsFunc(s.Options, func(o Option) bool { return o.Value == v })
 }
 
-func SetSettingValue[T any](st *SettingsStore, key string, v T) (Setting, error) {
+func SetSettingValue[T any](st *SettingsStore, key SettingsKey, v T) (Setting, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {
 		return Setting{}, err
@@ -359,8 +359,8 @@ func SetSettingValue[T any](st *SettingsStore, key string, v T) (Setting, error)
 	return st.SetValue(key, raw)
 }
 
-func (st *SettingsStore) SetValue(key string, change json.RawMessage) (Setting, error) {
-	return st.update(key, func(s *Setting) error {
+func (st *SettingsStore) SetValue(key SettingsKey, change json.RawMessage) (Setting, error) {
+	return st.update(string(key), func(s *Setting) error {
 
 		var compact bytes.Buffer
 		if err := json.Compact(&compact, change); err != nil {
@@ -496,9 +496,9 @@ func (s Setting) WithActionHandler(store *SettingsStore, id, label string, handl
 	return s
 }
 
-func newSetting(key string, c Category, kind Kind, title, desc string, def any) Setting {
+func newSetting(key SettingsKey, c Category, kind Kind, title, desc string, def any) Setting {
 	return Setting{
-		Key:         key,
+		Key:         string(key),
 		Category:    c,
 		Kind:        kind,
 		Title:       title,
@@ -509,23 +509,23 @@ func newSetting(key string, c Category, kind Kind, title, desc string, def any) 
 	}
 }
 
-func NewToggle(key string, c Category, title, desc string, def bool) Setting {
+func NewToggle(key SettingsKey, c Category, title, desc string, def bool) Setting {
 	return newSetting(key, c, KindToggle, title, desc, def)
 }
 
-func NewDropdown(key string, c Category, title, desc string, opts []Option, def string) Setting {
+func NewDropdown(key SettingsKey, c Category, title, desc string, opts []Option, def string) Setting {
 	s := newSetting(key, c, KindDropdown, title, desc, def)
 	s.Options = opts
 	return s
 }
 
-func NewSegmented(key string, c Category, title, desc string, opts []Option, def string) Setting {
+func NewSegmented(key SettingsKey, c Category, title, desc string, opts []Option, def string) Setting {
 	s := newSetting(key, c, KindSegmented, title, desc, def)
 	s.Options = opts
 	return s
 }
 
-func NewMultiSelect(key string, c Category, title, desc string, opts []Option, def []string) Setting {
+func NewMultiSelect(key SettingsKey, c Category, title, desc string, opts []Option, def []string) Setting {
 	if def == nil {
 		def = []string{}
 	}
@@ -534,11 +534,11 @@ func NewMultiSelect(key string, c Category, title, desc string, opts []Option, d
 	return s
 }
 
-func NewText(key string, c Category, title, desc, def string) Setting {
+func NewText(key SettingsKey, c Category, title, desc, def string) Setting {
 	return newSetting(key, c, KindText, title, desc, def)
 }
 
-func NewNumber(key string, c Category, title, desc string, def, min, max, step float64) Setting {
+func NewNumber(key SettingsKey, c Category, title, desc string, def, min, max, step float64) Setting {
 	s := newSetting(key, c, KindNumber, title, desc, def)
 	s.Min, s.Max, s.Step = &min, &max, &step
 	return s

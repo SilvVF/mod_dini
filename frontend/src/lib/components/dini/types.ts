@@ -41,7 +41,7 @@ export interface SidebarProps {
   /** When null/undefined the sidebar shows the game config, otherwise the mod config */
   selectedMod?: ModSaved | null;
   /** Folder options for the mod "Folder" select */
-  folders?: string[];
+  folders?: CharacterFolder[];
   onselectmod?: (id: string) => void;
   onclosemod?: () => void;
   onunloadmod?: (id: string) => void;

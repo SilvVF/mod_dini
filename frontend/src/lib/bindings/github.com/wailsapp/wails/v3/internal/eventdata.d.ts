@@ -18,9 +18,13 @@ declare module "@wailsio/runtime" {
             "mod-download-progress": main$0.DataProgress;
             "mod-removed": string;
             "mod-update": main$0.ModSaved;
+            "mod-update:changed": main$0.ModUpdate;
+            "mod-update:deleted": string;
             "mods-loaded": { [_ in `${number}`]?: main$0.ModSaved } | null;
             "process-event": main$0.ProcessEvent;
             "setting-updated": main$0.Setting;
+            "updates-check:finished": any;
+            "updates-check:started": any;
         }
     }
 }

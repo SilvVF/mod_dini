@@ -14,6 +14,10 @@ const (
 	WWMI ToolID = "wwmi"
 )
 
+func toolFolderKey(toolId ToolID) SettingsKey {
+	return SettingsKey(fmt.Sprintf("%s.folder", toolId))
+}
+
 type toolDef struct {
 	ID            string
 	Name          string // game name, used for labels and folder config

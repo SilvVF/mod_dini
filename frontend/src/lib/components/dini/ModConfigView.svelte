@@ -19,6 +19,7 @@
   import {
     InstallState,
     StorageState,
+    type CharacterFolder,
     type ModKeyBind,
     type ModKeybindUpdate,
     type ModSaved,
@@ -53,7 +54,7 @@
   }: {
     mod: ModSaved;
     /** Folders of the selected tool this mod can be moved to. */
-    folders?: string[];
+    folders?: CharacterFolder[];
     /** Height of the preview image as a percentage (0-100) of the panel. Bind it to keep the size across mods. */
     imageSize?: number;
     onclose?: () => void;
@@ -61,7 +62,7 @@
     onopenfolder?: () => void;
     onopenlink?: () => void;
     onrename?: (name: string) => void;
-    onrecategorize?: (folder: string) => void;
+    onrecategorize?: (folder: CharacterFolder) => void;
     onTogglePack: (pack: Pack) => void;
   } = $props();
 
@@ -111,7 +112,7 @@
   let folderQuery = $state("");
   const filteredFolders = $derived(
     folders.filter((f) =>
-      f.toLowerCase().includes(folderQuery.trim().toLowerCase()),
+      f.name.toLowerCase().includes(folderQuery.trim().toLowerCase()),
     ),
   );
 
@@ -121,13 +122,9 @@
     folderQuery = "";
   });
 
-  const hasDescription = $derived(
-    mod.submission.description.trim().length > 0,
-  );
+  const hasDescription = $derived(mod.submission.description.trim().length > 0);
   const descriptionKey = $derived(`desc-hide-${mod.id}`);
-  let hideDescription = $derived(
-    localStorage.getItem(descriptionKey) === "1",
-  );
+  let hideDescription = $derived(localStorage.getItem(descriptionKey) === "1");
 
   function toggleDescription() {
     hideDescription = !hideDescription;
@@ -528,7 +525,8 @@
                 value={mod.characterId ?? ""}
                 onValueChange={(folder) => {
                   if (folder && folder !== mod.characterId) {
-                    onrecategorize?.(folder);
+                    const f = folders.find((f) => f.name === folder);
+                    if (f) onrecategorize?.(f);
                   }
                 }}
                 onOpenChange={(open) => {
@@ -548,7 +546,7 @@
                     />
                   </div>
                   {#each filteredFolders as folder (folder)}
-                    <Select.Item value={folder} label={folder} />
+                    <Select.Item value={folder.name} label={folder.name} />
                   {:else}
                     <div
                       class="text-muted-foreground px-2 py-4 text-center text-sm"
@@ -607,7 +605,9 @@
               <ul class="divide-y overflow-hidden rounded-xl border">
                 {#each binds as bind (bind.packId + ":" + bind.section)}
                   {@const active = isCapturing(bind)}
-                  <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <li
+                    class="flex items-center justify-between gap-3 px-4 py-2.5"
+                  >
                     <div class="min-w-0 truncate text-sm">
                       <span class="font-semibold">
                         {sectionLabel(bind.section)}

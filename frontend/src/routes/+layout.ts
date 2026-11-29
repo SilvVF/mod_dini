@@ -14,10 +14,13 @@ export const load: LayoutLoad = async ({ params }) => {
 
   const presets = await ModService.GetPresets();
 
+  const updates = await ModService.LoadUpdates()
+
   return {
     rootFolder: compact(rootFolder ?? {}),
     settings: settings ?? [],
     mods: compact(mods ?? {}),
     presets: presets ?? [],
+    updates: compact(updates ?? {})
   };
 };

@@ -30,6 +30,10 @@ func init() {
 	application.RegisterEvent[Preset]("group-update")
 	application.RegisterEvent[uint64]("group-removed")
 	application.RegisterEvent[string]("ini-file-updated")
+	application.RegisterEvent[ModUpdate](EventModUpdateChanged)
+	application.RegisterEvent[string](EventModUpdateDeleted)
+	application.RegisterEvent[any](EventUpdatesCheckFinished)
+	application.RegisterEvent[any](EventUpdatesCheckStarted)
 }
 
 func main() {

@@ -13,8 +13,20 @@ import * as json$0 from "../encoding/json/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function CheckAllUpdates(): $CancellablePromise<void> {
+    return $Call.ByID(198830812);
+}
+
+export function CheckUpdate(modId: string): $CancellablePromise<$models.ModUpdate> {
+    return $Call.ByID(61694842, modId);
+}
+
 export function CreatePreset(toolId: $models.ToolID, name: string, items: $models.PresetItem[] | null): $CancellablePromise<void> {
     return $Call.ByID(218668122, toolId, name, items);
+}
+
+export function CurrentBindsForTool(toolId: $models.ToolID): $CancellablePromise<$models.ModKeyBindPreset[] | null> {
+    return $Call.ByID(3389119059, toolId);
 }
 
 export function DefaultSettings(): $CancellablePromise<$models.Setting[] | null> {
@@ -41,12 +53,12 @@ export function GetCurrentBinds(modId: string): $CancellablePromise<$models.ModK
     return $Call.ByID(1601803496, modId);
 }
 
-export function GetKeyBinds(): $CancellablePromise<{ [_ in string]?: { [_ in string]?: $models.ModKeyBindPreset } | null } | null> {
-    return $Call.ByID(167642374);
+export function GetKeyBindsPresets(): $CancellablePromise<{ [_ in string]?: { [_ in string]?: $models.ModKeyBindPreset } | null } | null> {
+    return $Call.ByID(4170109714);
 }
 
-export function GetKeybind(modId: string): $CancellablePromise<{ [_ in string]?: $models.ModKeyBindPreset } | null> {
-    return $Call.ByID(1402885809, modId);
+export function GetKeybindPreset(modId: string): $CancellablePromise<{ [_ in string]?: $models.ModKeyBindPreset } | null> {
+    return $Call.ByID(1120795378, modId);
 }
 
 export function GetPresets(): $CancellablePromise<$models.Preset[] | null> {
@@ -59,6 +71,10 @@ export function Initial(): $CancellablePromise<{ [_ in string]?: $models.ModSave
 
 export function List(p: $models.ListParams): $CancellablePromise<$models.SubmissionList> {
     return $Call.ByID(4187603957, p);
+}
+
+export function LoadUpdates(): $CancellablePromise<{ [_ in string]?: $models.ModUpdate } | null> {
+    return $Call.ByID(391065637);
 }
 
 export function OnSettingAction(key: string, action: string): $CancellablePromise<void> {
@@ -85,8 +101,8 @@ export function PreviewPack(modID: string, packID: string): $CancellablePromise<
     return $Call.ByID(3142355294, modID, packID);
 }
 
-export function Remove(modId: string, deleteKeybinds: boolean): $CancellablePromise<void> {
-    return $Call.ByID(3788860665, modId, deleteKeybinds);
+export function Remove(modId: string, deleteMeta: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3788860665, modId, deleteMeta);
 }
 
 export function RunningProcesses(): $CancellablePromise<{ [_ in string]?: $models.ProcessEvent } | null> {
@@ -113,6 +129,10 @@ export function Subcategories(provider: string, category: string): $CancellableP
     return $Call.ByID(3903836073, provider, category);
 }
 
+export function UpdateInfo(modId: string, update: $models.ModInfoUpdate): $CancellablePromise<void> {
+    return $Call.ByID(679494324, modId, update);
+}
+
 export function UpdateKey(update: $models.ModKeybindUpdate): $CancellablePromise<void> {
     return $Call.ByID(1932371063, update);
 }
@@ -121,6 +141,6 @@ export function UpdatePreset(presetId: number, name: string, items: $models.Pres
     return $Call.ByID(3247260503, presetId, name, items);
 }
 
-export function UpdateSetting(key: string, value: json$0.RawMessage): $CancellablePromise<void> {
+export function UpdateSetting(key: $models.SettingsKey, value: json$0.RawMessage): $CancellablePromise<void> {
     return $Call.ByID(2072453508, key, value);
 }

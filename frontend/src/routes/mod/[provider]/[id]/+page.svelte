@@ -5,11 +5,13 @@
   import {
     InstallState,
     StorageState,
+    UpdateKind,
     type ModSaved,
     type Pack,
   } from "#lib/bindings/changeme/index.ts";
   import type { PackageView } from "#lib/contexts/group-mods.ts";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
+  import { getModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
   import { openPreview, toolName, tools } from "#lib/state/app.svelte.ts";
   import { compact } from "#lib/ts-ext.ts";
   import { cn } from "#lib/utils.ts";
@@ -21,6 +23,7 @@
   import AvatarFallback from "#lib/components/ui/avatar/avatar-fallback.svelte";
   import { Badge } from "#lib/components/ui/badge/index.ts";
   import { Button } from "#lib/components/ui/button/index.ts";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
   import Progress from "#lib/components/ui/progress/progress.svelte";
   import * as Select from "#lib/components/ui/select/index.ts";
   import Spinner from "#lib/components/ui/spinner/spinner.svelte";
@@ -36,6 +39,7 @@
     CalendarClock,
     CalendarPlus,
     ChevronRight,
+    CircleArrowUp,
     Download,
     Files,
     Hash,
@@ -44,6 +48,7 @@
     Info,
     MessageCircle,
     Package,
+    RefreshCw,
     RotateCw,
     Trash2,
     Wrench,
@@ -51,6 +56,7 @@
 
   let { data }: PageProps = $props();
   const saved = getSavedModsContext();
+  const updates = getModUpdatesContext();
 
   const submission = $derived(data.submission);
   const files = $derived(data.files);
@@ -92,6 +98,77 @@
   const dlProgress = $derived(
     localMod ? saved.dlProgress[localMod.id] : undefined,
   );
+
+  // updates: filled by the backend when the page is fetched, or by a manual check
+  const modUpdate = $derived(
+    localMod ? updates.updates[localMod.id] : undefined,
+  );
+  const updateEntries = $derived(modUpdate?.updates ?? []);
+
+  const updateByPack = $derived(
+    Object.fromEntries(
+      updateEntries.filter((u) => u.packId).map((u) => [u.packId, u]),
+    ),
+  );
+  const changedUpdates = $derived(
+    updateEntries.filter((u) => u.kind === UpdateKind.UpdateFileChanged),
+  );
+  const removedUpdates = $derived(
+    updateEntries.filter((u) => u.kind === UpdateKind.UpdateFileRemoved),
+  );
+  const addedUpdates = $derived(
+    updateEntries.filter((u) => u.kind === UpdateKind.UpdateFileAdded),
+  );
+  const hasUpdates = $derived(
+    isInstalled && !installing && updateEntries.length > 0,
+  );
+
+  // every updatable pack starts selected; this tracks the ones the user unticked
+  let deselected = $state<string[]>([]);
+  const selectedIds = $derived(
+    changedUpdates
+      .map((u) => u.packId)
+      .filter((id) => !deselected.includes(id)),
+  );
+  const allSelected = $derived(
+    changedUpdates.length > 0 && selectedIds.length === changedUpdates.length,
+  );
+  const selectedBusy = $derived(
+    installedPacks.some((p) => selectedIds.includes(p.id) && isBusy(p)),
+  );
+
+  const checkingUpdate = $derived(
+    localMod ? !!updates.checkingIds[localMod.id] : false,
+  );
+
+  function toggleSelected(packId: string, on: boolean) {
+    deselected = on
+      ? deselected.filter((id) => id !== packId)
+      : [...deselected, packId];
+  }
+
+  function toggleSelectAll() {
+    deselected = allSelected ? changedUpdates.map((u) => u.packId) : [];
+  }
+
+  const packLabel = (packId: string) => {
+    const i = localMod?.packages?.findIndex((p) => p.id === packId) ?? -1;
+    return localMod?.packages?.[i]?.name || `Pack ${i + 1}`;
+  };
+  const fileName = (fileId: string) =>
+    files.find((f) => f.fileId === fileId)?.fileName ?? fileId;
+
+  // manual re-check: forces a fresh provider fetch, results arrive via events
+  function checkNow() {
+    if (localMod) updates.check(localMod.id);
+  }
+
+  function applyUpdates() {
+    if (!localMod || selectedIds.length === 0) return;
+    const packs = installedPacks.filter((p) => selectedIds.includes(p.id));
+    saved.add(submission, files, packs);
+    deselected = [];
+  }
 
   const heroFromApi = $derived(submission.hero);
   let selectedHero = $derived(heroFromApi);
@@ -359,8 +436,13 @@
         Retry
       </Button>
     {:else}
-      {#if pkg.status === "update"}
-        <Badge variant="outline">Update available</Badge>
+      {#if updateByPack[pkg.pack.id]}
+        <Badge variant="outline" class="gap-1">
+          <CircleArrowUp class="size-3" />
+          {updateByPack[pkg.pack.id].kind === UpdateKind.UpdateFileRemoved
+            ? "Removed upstream"
+            : "Update available"}
+        </Badge>
       {/if}
       <Switch
         checked={isActive(pkg.pack)}
@@ -421,7 +503,7 @@
             {submission.category}
           </p>
         </div>
-        
+
         <Button
           variant="outline"
           class="shrink-0 gap-2 rounded-full bg-background/60 backdrop-blur"
@@ -475,6 +557,20 @@
 
       <div class="flex flex-wrap items-center gap-3">
         {#if isInstalled}
+          <Button
+            variant="outline"
+            class="gap-2"
+            disabled={checkingUpdate || installing}
+            onclick={checkNow}
+          >
+            {#if checkingUpdate}
+              <Spinner data-icon="inline-start" />
+            {:else}
+              <RefreshCw class="size-4" />
+            {/if}
+            Check for updates
+          </Button>
+
           <Button variant="outline" class="gap-2" onclick={reinstall}>
             <RotateCw class="size-4" />
             Reinstall
@@ -504,6 +600,90 @@
       </div>
     </div>
   </section>
+
+  {#if hasUpdates}
+    <section class="rounded-2xl border border-primary/40 bg-card">
+      <div class="flex items-center gap-3 border-b px-6 py-4">
+        <div class={tile}><CircleArrowUp class="size-4" /></div>
+        <div class="min-w-0">
+          <h2 class="font-semibold">Updates available</h2>
+          <p class="text-sm text-muted-foreground">
+            Choose which packs to update. Packs you leave unticked stay as they
+            are.
+          </p>
+        </div>
+      </div>
+
+      {#if changedUpdates.length > 0}
+        <div class="divide-y">
+          {#each changedUpdates as u (u.packId)}
+            <label
+              class="flex cursor-pointer items-center gap-4 px-6 py-3 hover:bg-muted/30"
+            >
+              <Checkbox
+                checked={selectedIds.includes(u.packId)}
+                onCheckedChange={(on) => toggleSelected(u.packId, !!on)}
+              />
+              <div class="min-w-0 flex-1">
+                <div class="truncate font-semibold">{packLabel(u.packId)}</div>
+                <div class="truncate text-sm text-muted-foreground">
+                  {fileName(u.fileId)}
+                </div>
+              </div>
+              <span class="font-mono text-sm text-muted-foreground">
+                {formatSize(u.size)}
+              </span>
+            </label>
+          {/each}
+        </div>
+
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"
+        >
+          <Button variant="ghost" size="sm" onclick={toggleSelectAll}>
+            {allSelected ? "Deselect all" : "Select all"}
+          </Button>
+          <Button
+            class="gap-2"
+            disabled={selectedIds.length === 0 || selectedBusy}
+            onclick={applyUpdates}
+          >
+            <Download class="size-4" />
+            Update {selectedIds.length}
+            {selectedIds.length === 1 ? "pack" : "packs"}
+          </Button>
+        </div>
+      {/if}
+
+      {#if addedUpdates.length > 0}
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4"
+        >
+          <span class="text-sm text-muted-foreground">
+            {addedUpdates.length}
+            new {addedUpdates.length === 1 ? "file is" : "files are"} available that
+            you haven't installed.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!toolId}
+            onclick={() => (dialogOpen = true)}
+          >
+            Choose files
+          </Button>
+        </div>
+      {/if}
+
+      {#if removedUpdates.length > 0}
+        <div class="border-t px-6 py-4 text-sm text-muted-foreground">
+          No longer on {submission.provider}:
+          {removedUpdates.map((u) => packLabel(u.packId)).join(", ")}. Your
+          local copies are untouched.
+        </div>
+      {/if}
+    </section>
+  {/if}
 
   <Tabs bind:value={tab}>
     <TabsList>

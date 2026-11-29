@@ -21,14 +21,37 @@ const (
 	StorageRestoring                       // transition cold -> active; seen at startup means a crash
 )
 
+type UpdateKind string
+
+const (
+	UpdateFileChanged UpdateKind = "changed" // same FileID, different MD5 / AddedAt
+	UpdateFileRemoved UpdateKind = "removed" // FileID no longer on the provider
+	UpdateFileAdded   UpdateKind = "added"   // new file, not in any pack
+)
+
+type PackUpdate struct {
+	PackID string     `json:"packId"` // empty for UpdateFileAdded
+	FileID string     `json:"fileId"`
+	Kind   UpdateKind `json:"kind"`
+	Size   int64      `json:"size"`
+}
+
+type ModUpdate struct {
+	ModID     string       `json:"modId"`
+	CheckedAt int64        `json:"checkedAt"`
+	Updates   []PackUpdate `json:"updates"`
+}
+
 type Pack struct {
 	ID       string        `json:"id"`
 	ModID    string        `json:"modId"`
 	FileID   string        `json:"fileId"`
 	Name     string        `json:"name"`
-	State    InstallState  `json:"state"`   // download/extract lifecycle, unchanged
-	Enabled  bool          `json:"enabled"` // kept for the UI; always Storage == StorageActive
+	State    InstallState  `json:"state"` // download/extract lifecycle, unchanged
 	Manifest ManifestEntry `json:"manifest"`
+
+	SourceMD5     string `json:"sourceMd5"`     // MD5 of the archive that was installed
+	SourceAddedAt int64  `json:"sourceAddedAt"` // SubmissionFile.AddedAt at install time
 
 	// storage tiering
 	Storage       StorageState `json:"storage"`

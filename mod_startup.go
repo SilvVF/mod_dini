@@ -63,7 +63,6 @@ func planPack(p Pack, paths packPaths, d observed, archiveSize, now int64) (fixe
 	case InstallQueued, InstallDownloading, InstallExtracting:
 		p.State = InstallErr
 		p.Storage = StorageNone
-		p.Enabled = false
 		return p, nil
 	case InstallErr:
 		return p, nil
@@ -94,8 +93,6 @@ func planPack(p Pack, paths packPaths, d observed, archiveSize, now int64) (fixe
 		// Delete nothing that could be the only copy.
 		p.State = InstallErr
 		p.Storage = StorageNone
-		// todo(drop enabled flag)
-		p.Enabled = false
 		return p, remove
 	case StorageActive:
 		p.DisabledAt = 0
@@ -113,7 +110,7 @@ func planPack(p Pack, paths packPaths, d observed, archiveSize, now int64) (fixe
 		p.ArchiveSize = archiveSize
 	}
 
-	p.Storage, p.Enabled = form, form == StorageActive
+	p.Storage = form
 	return p, remove
 }
 

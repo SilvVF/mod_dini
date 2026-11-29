@@ -244,7 +244,7 @@ func (s *Sweeper) compressPack(
 
 	toolDir, err := GetSetting[string](
 		s.ms.settings,
-		m.ToolId+".folder",
+		toolFolderKey(m.ToolId),
 	)
 	if err != nil {
 		return err
@@ -293,14 +293,15 @@ func (s *Sweeper) compressPack(
 			return err
 		}
 
-		info, err := os.Stat(finalPath)
+		hash, size, err := fileMD5(finalPath)
 		if err != nil {
 			return err
 		}
 
 		p.Storage = StorageCold
 		p.ArchiveFormat = ".zip"
-		p.ArchiveSize = info.Size()
+		p.ArchiveSize = size
+		p.Manifest.Hash = hash
 
 		if err := os.RemoveAll(packDir); err != nil {
 			log.Printf(
