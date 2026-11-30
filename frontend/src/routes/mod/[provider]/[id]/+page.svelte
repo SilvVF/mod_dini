@@ -200,7 +200,7 @@
   }
 
   const heroKey = $derived(`hero:${submission.submissionId}`);
-  const heroFromApi = $derived(submission.hero);
+  const heroFromApi = $derived(localMod?.characterId ?? submission.hero);
   const canSelectHero = $derived(heroFromApi == null && localMod == null);
 
   let selectedHeroId = $derived(

@@ -451,6 +451,10 @@ export interface Submission {
     "description": string;
     "profileUrl": string;
     "category": string;
+
+    /**
+     * gets set to the local character id if one can be resolved
+     */
     "hero": string | null;
     "isAudio": boolean;
     "isMap": boolean;

@@ -752,7 +752,7 @@ func (ms *ModService) Save(toolId ToolID, sub Submission, files []SubmissionFile
 		mod.ToolId = meta.ToolID
 		mod.CharacterId = meta.CharacterID
 		mod.CharacterSource = "category"
-		mod.Submission.Hero = &meta.Hero
+		mod.Submission.Hero = &meta.CharacterID
 	}
 
 	data, err := json.Marshal(mod)
@@ -775,7 +775,6 @@ func (ms *ModService) Save(toolId ToolID, sub Submission, files []SubmissionFile
 type ModMeta struct {
 	ToolID      string
 	CharacterID string
-	Hero        string
 }
 
 func (ms *ModService) resolveModMeta(providerID, category string) (ModMeta, bool) {
@@ -796,7 +795,6 @@ func (ms *ModService) resolveModMeta(providerID, category string) (ModMeta, bool
 				return ModMeta{
 					ToolID:      root.ID,
 					CharacterID: id,
-					Hero:        chars[id].Name,
 				}, true
 			}
 		}
@@ -817,7 +815,7 @@ func (ms *ModService) Page(providerId, pageId string) (SubmissionPage, error) {
 
 	if meta, ok := ms.resolveModMeta(providerId, p.Submission.Category); ok {
 		p.ResolvedToolId = &meta.ToolID
-		p.Submission.Hero = &meta.Hero
+		p.Submission.Hero = &meta.CharacterID
 	}
 
 	// TODO(update the submission for the mod)

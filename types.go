@@ -100,15 +100,16 @@ type ManifestEntry struct {
 }
 
 type Submission struct {
-	Provider             string   `db:"provider" json:"provider"`
-	SubmissionType       string   `db:"submission_type" json:"submissionType"`
-	SubmissionID         string   `db:"submission_id" json:"submissionId"`
-	Slug                 string   `db:"slug" json:"slug"`
-	Name                 string   `db:"name" json:"name"`
-	Author               string   `db:"author" json:"author"`
-	Description          string   `db:"description" json:"description"`
-	ProfileURL           string   `db:"profile_url" json:"profileUrl"`
-	Category             string   `db:"category" json:"category"`
+	Provider       string `db:"provider" json:"provider"`
+	SubmissionType string `db:"submission_type" json:"submissionType"`
+	SubmissionID   string `db:"submission_id" json:"submissionId"`
+	Slug           string `db:"slug" json:"slug"`
+	Name           string `db:"name" json:"name"`
+	Author         string `db:"author" json:"author"`
+	Description    string `db:"description" json:"description"`
+	ProfileURL     string `db:"profile_url" json:"profileUrl"`
+	Category       string `db:"category" json:"category"`
+	// gets set to the local character id if one can be resolved
 	Hero                 *string  `db:"hero" json:"hero"`
 	IsAudio              bool     `db:"is_audio" json:"isAudio"`
 	IsMap                bool     `db:"is_map" json:"isMap"`
