@@ -109,6 +109,10 @@ export function Remove(modId: string, deleteMeta: boolean): $CancellablePromise<
     return $Call.ByID(3788860665, modId, deleteMeta);
 }
 
+export function RemovePreset(id: number): $CancellablePromise<void> {
+    return $Call.ByID(2499242970, id);
+}
+
 export function RunningProcesses(): $CancellablePromise<{ [_ in string]?: $models.ProcessEvent } | null> {
     return $Call.ByID(1051236193);
 }

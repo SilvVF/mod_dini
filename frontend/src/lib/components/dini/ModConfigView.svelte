@@ -42,7 +42,7 @@
 
   let {
     mod,
-    folders = [],
+    folders = {},
     imageSize = $bindable(35),
     onclose,
     onunload,
@@ -54,7 +54,7 @@
   }: {
     mod: ModSaved;
     /** Folders of the selected tool this mod can be moved to. */
-    folders?: CharacterFolder[];
+    folders?: Record<string, CharacterFolder>;
     /** Height of the preview image as a percentage (0-100) of the panel. Bind it to keep the size across mods. */
     imageSize?: number;
     onclose?: () => void;
@@ -62,7 +62,7 @@
     onopenfolder?: () => void;
     onopenlink?: () => void;
     onrename?: (name: string) => void;
-    onrecategorize?: (folder: CharacterFolder) => void;
+    onrecategorize?: (folderId: string) => void;
     onTogglePack: (pack: Pack) => void;
   } = $props();
 
@@ -111,7 +111,7 @@
 
   let folderQuery = $state("");
   const filteredFolders = $derived(
-    folders.filter((f) =>
+    Object.values(folders).filter((f) =>
       f.name.toLowerCase().includes(folderQuery.trim().toLowerCase()),
     ),
   );
@@ -517,16 +517,15 @@
             </section>
           {/if}
 
-          {#if folders.length > 0}
+          {#if Object.values(folders).length > 0}
             <section class="space-y-2">
               <h3 class={sectionTitle}>Category</h3>
               <Select.Root
                 type="single"
                 value={mod.characterId ?? ""}
-                onValueChange={(folder) => {
-                  if (folder && folder !== mod.characterId) {
-                    const f = folders.find((f) => f.name === folder);
-                    if (f) onrecategorize?.(f);
+                onValueChange={(localId) => {
+                  if (localId && localId !== mod.characterId) {
+                    onrecategorize?.(localId);
                   }
                 }}
                 onOpenChange={(open) => {
@@ -534,7 +533,7 @@
                 }}
               >
                 <Select.Trigger class="w-full">
-                  {mod.characterId || "Uncategorized"}
+                  {folders[mod.characterId]?.name || "Uncategorized"}
                 </Select.Trigger>
                 <Select.Content>
                   <div class="bg-popover sticky top-0 z-10 p-1">
@@ -546,7 +545,12 @@
                     />
                   </div>
                   {#each filteredFolders as folder (folder)}
-                    <Select.Item value={folder.name} label={folder.name} />
+                    {#if folder.sources?.["local"]}
+                      <Select.Item
+                        value={folder.sources["local"]}
+                        label={folder.name}
+                      />
+                    {/if}
                   {:else}
                     <div
                       class="text-muted-foreground px-2 py-4 text-center text-sm"

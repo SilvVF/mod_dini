@@ -9,7 +9,7 @@ import {
 } from "../bindings/changeme";
 
 export type ModGroup = {
-  name: string;
+  id: string;
   folder: CharacterFolder | Subfolder | RootFolder;
   count: number;
   items: ModSaved[];
@@ -82,14 +82,14 @@ export function groupModsByFolders(
   }
 
   const groupBySources = (
-    name: string,
+    folderId: string,
     folder: CharacterFolder | Subfolder,
   ): ModGroup[] =>
     Object.entries(folder.sources ?? {}).map(([source, id]) => {
       const items = modsByCategory.get(`${source}:${id}`) ?? [];
 
       return {
-        name,
+        id: folderId,
         folder,
         count: items.length,
         items,
@@ -97,11 +97,11 @@ export function groupModsByFolders(
     });
 
   const groups = [
-    ...Object.entries(characters).flatMap(([name, folder]) =>
-      groupBySources(name, folder),
+    ...Object.entries(characters).flatMap(([id, folder]) =>
+      groupBySources(id, folder),
     ),
-    ...Object.entries(subfolders).flatMap(([name, folder]) =>
-      groupBySources(name, folder),
+    ...Object.entries(subfolders).flatMap(([id, folder]) =>
+      groupBySources(id, folder),
     ),
   ];
 
@@ -113,7 +113,7 @@ export function groupModsByFolders(
 
   if (uncategorizedMods.length > 0) {
     groups.push({
-      name: root.id,
+      id: root.id,
       folder: root,
       count: uncategorizedMods.length,
       items: uncategorizedMods,

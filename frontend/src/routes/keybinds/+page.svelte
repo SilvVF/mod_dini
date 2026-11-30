@@ -34,7 +34,7 @@
     return enabledMods.map((mod) => ({
       mod,
       name: localCharacterNames[
-        `${mod.submission.provider}:${mod.submission.category}`
+        `${mod.submission.provider}:${mod.characterId === "" ? mod.characterId : mod.submission.category}`
       ],
       presets: data.keybinds.filter((bind) => bind.modId === mod.id),
     }));

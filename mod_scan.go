@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"regexp"
@@ -21,6 +22,8 @@ const (
 
 	strongWeight = 2.0 // IB and vertex-buffer hashes identify a specific mesh
 	minHashScore = 4.0
+
+	weightLearned = 1.0 // below strongWeight: learned hashes can support a match, never start one
 )
 
 var (
@@ -64,28 +67,31 @@ func (c hashComponent) weights() map[string]float64 {
 	return out
 }
 
-// indexCharacter only ever adds. Mods made before a game patch still use the old hashes,
-// so refreshing the JSON must not delete what an earlier version contributed.
 func (ms *ModService) indexCharacter(owner string, comps []hashComponent) error {
-	allHashesWeighted := map[string]float64{}
+	all := map[string]float64{}
 	for _, c := range comps {
 		for hash, weight := range c.weights() {
-			allHashesWeighted[hash] = max(allHashesWeighted[hash], weight)
+			all[hash] = max(all[hash], weight)
 		}
 	}
+	return ms.indexWeighted(owner, all)
+}
 
+func (ms *ModService) indexWeighted(owner string, weighted map[string]float64) error {
+	if len(weighted) == 0 {
+		return nil
+	}
 	return ms.db.Update(func(tx *bolt.Tx) error {
 		bkt, err := tx.CreateBucketIfNotExists(HASH_BUCKET)
 		if err != nil {
 			return err
 		}
-		for hash, weight := range allHashesWeighted {
+		for hash, weight := range weighted {
 			owners := map[string]float64{}
 			if raw := bkt.Get([]byte(hash)); raw != nil {
 				_ = json.Unmarshal(raw, &owners)
 			}
 			owners[owner] = max(owners[owner], weight)
-
 			data, err := json.Marshal(owners)
 			if err != nil {
 				return err
@@ -125,6 +131,30 @@ func (ms *ModService) importCharacterHashes(toolID, sourceName string, raw []byt
 		return fmt.Errorf("parse hashes for %q: %w", sourceName, err)
 	}
 	return ms.indexCharacter(toolID+":"+localCharId, comps)
+}
+
+func (ms *ModService) learnPackHashes(mod ModSaved, pack Pack) {
+	if mod.CharacterSource != "category" || mod.CharacterId == "" {
+		return
+	}
+
+	hashes, err := ms.iniHashes(mod, pack)
+	if err != nil || len(hashes) == 0 {
+		return
+	}
+
+	weighted := make(map[string]float64, len(hashes))
+	for h := range hashes {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if hex8.MatchString(h) {
+			weighted[h] = weightLearned
+		}
+	}
+
+	owner := string(mod.ToolId) + ":" + mod.CharacterId
+	if err := ms.indexWeighted(owner, weighted); err != nil {
+		log.Printf("learn hashes for %s: %v", mod.ID, err)
+	}
 }
 
 // ---- detection ----
@@ -183,8 +213,19 @@ func (ms *ModService) detectCharacter(hashes map[string]struct{}) (toolID, charI
 	return toolID, charID, true
 }
 
-func iniHashes(dir string) (map[string]struct{}, error) {
-	files, err := FindIniFiles(dir)
+func (ms *ModService) iniHashes(mod ModSaved, pack Pack) (map[string]struct{}, error) {
+
+	if pack.Storage != StorageActive && pack.Storage != StorageWarm {
+		return nil, errors.New("cant get hashes for pack")
+	}
+
+	paths, err := ms.packPaths(mod, pack)
+	if err != nil {
+		return nil, err
+	}
+	path := expectedPath(paths, pack.Storage)
+
+	files, err := FindIniFiles(path)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +236,11 @@ func iniHashes(dir string) (map[string]struct{}, error) {
 	}
 
 	cfg, err := ini.LoadSources(
-		ini.LoadOptions{SkipUnrecognizableLines: true},
+		ini.LoadOptions{
+			SkipUnrecognizableLines: true,
+			AllowShadows:            true,
+			AllowNonUniqueSections:  true,
+		},
 		[]byte{},
 		args...,
 	)
@@ -213,8 +258,8 @@ func iniHashes(dir string) (map[string]struct{}, error) {
 	return hashes, nil
 }
 
-func (ms *ModService) detectAndStoreCharacter(mod ModSaved, dir string) {
-	hashes, err := iniHashes(dir)
+func (ms *ModService) detectAndStoreCharacter(mod ModSaved, pack Pack) {
+	hashes, err := ms.iniHashes(mod, pack)
 	if err != nil || len(hashes) == 0 {
 		return
 	}
@@ -224,7 +269,7 @@ func (ms *ModService) detectAndStoreCharacter(mod ModSaved, dir string) {
 		return
 	}
 	if toolID != string(mod.ToolId) {
-		// Don't assign a character from a different game. This is also your wrong-tool warning.
+		// Don't assign a character from a different game.
 		log.Printf("mod %s is installed under %s but its hashes match %s/%s", mod.ID, mod.ToolId, toolID, charID)
 		return
 	}

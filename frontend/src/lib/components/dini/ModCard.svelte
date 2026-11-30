@@ -7,7 +7,7 @@
   } from "#lib/bindings/changeme/index.ts";
 
   export interface GroupedCharacter {
-    name: string;
+    id: string;
     folder: CharacterFolder | Subfolder | RootFolder;
     local: ModSaved;
   }
@@ -253,7 +253,7 @@
   <div class="flex flex-1 flex-col gap-4 p-4 pb-3">
     <div class="min-w-0">
       <h3 class="line-clamp-2 text-lg leading-6 font-semibold tracking-tight">
-        {submission?.name ?? item.name}
+        {submission?.name ?? item.folder.name}
       </h3>
       <p class="text-muted-foreground mt-1 truncate text-sm line-clamp-1">
         By {submission?.author ?? "Unknown"}

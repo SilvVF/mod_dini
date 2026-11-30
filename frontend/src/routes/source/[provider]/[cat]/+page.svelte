@@ -253,7 +253,7 @@
   <title>Browse submissions</title>
 </svelte:head>
 
-<div class="flex h-[calc(90dvh-4rem)] flex-col gap-4 overflow-hidden m-4">
+<div class="flex h-[calc(100vh-56px-2rem)] flex-col gap-4 overflow-hidden m-4">
   <div class="shrink-0 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">

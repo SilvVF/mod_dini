@@ -184,6 +184,14 @@ func (ms *ModService) downloadPackage(
 		return nil
 	})
 
+	// update the characters hashes for autodetection
+	// todo: maybe dont do this on every pack?
+	if mod.CharacterId == "" {
+		ms.detectAndStoreCharacter(mod, pkg)
+	} else {
+		ms.learnPackHashes(mod, pkg)
+	}
+
 	log.Printf(
 		"[mod] package ready mod=%s pkg=%s took=%s",
 		mod.ID, pkg.ID, time.Since(start).Round(time.Millisecond),

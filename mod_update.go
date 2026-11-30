@@ -115,6 +115,7 @@ func canCheckUpdates(mod ModSaved) bool {
 func (ms *ModService) applyPage(mod ModSaved, page SubmissionPage) (ModUpdate, error) {
 	mu := ModUpdate{
 		ModID:     mod.ID,
+		ToolId:    mod.ToolId,
 		CheckedAt: time.Now().Unix(),
 		Updates:   diffFiles(mod, page.SubmissionFiles),
 	}

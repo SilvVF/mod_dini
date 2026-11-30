@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { Diamond, ChevronRight, X } from "@lucide/svelte";
+  import {
+    Diamond,
+    ChevronRight,
+    X,
+    DeleteIcon,
+    Delete,
+    Trash2,
+  } from "@lucide/svelte";
   import type { GameConfig } from "./types.js";
   import { getSavedModsContext } from "../../contexts/saved-mods.svelte.js";
   import * as DropdownMenu from "../ui/dropdown-menu/index.js";
@@ -46,6 +53,10 @@
   }
 
   let renameDialogOpen = $state(false);
+
+  function removePreset(id: number) {
+    saved.removePreset(id);
+  }
 
   function enablePreset() {
     if (config.viewedPreset) {
@@ -210,8 +221,9 @@
     </Dialog.Header>
     <ul class="grid gap-2">
       {#each config.presets as preset (preset.id)}
-        <li class="flex items-center gap-2">
+        <li class="flex w-full items-center gap-2">
           <Input
+            class="min-w-0 flex-1"
             value={preset.name}
             aria-label="Preset name"
             onkeydown={(e) => {
@@ -228,6 +240,15 @@
           <span class="text-muted-foreground shrink-0 text-xs">
             {preset.mods?.length ?? 0} mods
           </span>
+          <Button
+            size="icon"
+            variant="destructive"
+            class="shrink-0"
+            aria-label="Delete preset"
+            onclick={() => removePreset(preset.id)}
+          >
+            <Trash2 />
+          </Button>
         </li>
       {/each}
     </ul>

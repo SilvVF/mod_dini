@@ -197,6 +197,7 @@ export interface ModSaved {
 
 export interface ModUpdate {
     "modId": string;
+    "toolId": ToolID;
     "checkedAt": number;
     "updates": PackUpdate[] | null;
 }

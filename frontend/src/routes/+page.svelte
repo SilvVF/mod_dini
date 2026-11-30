@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PageProps } from "./$types";
   import { tick } from "svelte";
-  import { SvelteSet } from "svelte/reactivity";
+  import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import { Collapsible } from "bits-ui";
   import { Browser } from "@wailsio/runtime";
   import {
@@ -16,26 +16,24 @@
     Trash2,
     X,
   } from "@lucide/svelte";
- 
+
   import * as Resizable from "#lib/components/ui/resizable/index.js";
   import * as Sidebar from "#lib/components/ui/sidebar/index.ts";
   import * as Dialog from "#lib/components/ui/dialog/index.ts";
   import { Input } from "#lib/components/ui/input/index.ts";
   import { Button } from "#lib/components/ui/button/index.ts";
   import Switch from "#lib/components/ui/switch/switch.svelte";
- 
+
   import ModCard from "#lib/components/dini/ModCard.svelte";
   import ModLibraryHeader from "#lib/components/dini/ModLibraryHeader.svelte";
   import LibraryConfig from "#lib/components/dini/LibraryConfig.svelte";
   import type { Conflict, GameConfig } from "#lib/components/dini/types.ts";
   import { formatSize, modLink } from "#lib/components/dini/utils.ts";
- 
+
   import {
     StorageState,
-    type CharacterFolder,
     type ModSaved,
     type Pack,
-    type Subfolder,
   } from "#lib/bindings/changeme/models.ts";
   import { ModService } from "#lib/bindings/changeme/index.ts";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
@@ -45,131 +43,134 @@
   } from "#lib/contexts/group-mods.ts";
   import { appState, toolBanner, toolName } from "#lib/state/app.svelte.ts";
   import { compact, sumBy } from "#lib/ts-ext.ts";
- 
+  import { getModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
+
   type ModFilter = "all" | "enabled" | "disabled";
   type SidebarTab = "all" | "with-mods";
   type Stats = { enabled: number; total: number };
- 
+
   let { data }: PageProps = $props();
   const saved = getSavedModsContext();
- 
+  const updates = getModUpdatesContext();
+
   // Columns follow the pane width (it is resizable), not the window width.
   const gridClass = `grid w-full auto-rows-[22rem] items-stretch gap-4
     grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]`;
- 
+
   const modFilterTabs: { id: ModFilter; label: string }[] = [
     { id: "all", label: "All" },
     { id: "enabled", label: "Enabled" },
     { id: "disabled", label: "Disabled" },
   ];
- 
+
   let groupMods = $state(localStorage.getItem("groupMods") === "1");
   let hideConflicts = $state(localStorage.getItem("hideConflicts") === "1");
- 
+
   $effect(() => {
     localStorage.setItem("groupMods", groupMods ? "1" : "0");
-  });
-  $effect(() => {
     localStorage.setItem("hideConflicts", hideConflicts ? "1" : "0");
   });
- 
+
   const toolId = $derived(appState.activeTool);
   const rootFolder = $derived(data.rootFolder[toolId]);
   const subfoldersRecord = $derived(compact(rootFolder?.subfolders ?? {}));
+  // key = local character id, folder.name = display name
   const charactersRecord = $derived(
     compact(rootFolder?.characters?.characters ?? {}),
   );
   const subfolders = $derived(Object.entries(subfoldersRecord));
   const characters = $derived(Object.entries(charactersRecord));
- 
+
   const mods = $derived(
     Object.values(saved.mods).filter((m) => m.toolId === toolId),
   );
   const groupedMods = $derived(
     groupModsByFolders(mods, rootFolder, charactersRecord, subfoldersRecord),
   );
- 
+
   const isActivePack = (p: Pack) => p.storage === StorageState.StorageActive;
   const activePackCount = (m: ModSaved) =>
     (m.packages ?? []).filter(isActivePack).length;
   const isEnabled = (m: ModSaved) => activePackCount(m) > 0;
- 
-  function countEnabled(items: ModSaved[]): Stats {
-    return { enabled: items.filter(isEnabled).length, total: items.length };
-  }
- 
+
+  const countEnabled = (items: ModSaved[]): Stats => ({
+    enabled: items.filter(isEnabled).length,
+    total: items.length,
+  });
+
   let selectedItemId = $state<string | undefined>(undefined);
   let selectedModId = $state<string | undefined>(undefined);
- 
+
   const selected = $derived.by<SelectedItem>(() => {
     if (!selectedItemId) return { type: "nothing", value: null };
- 
+
     const subfolder = subfoldersRecord[selectedItemId];
     if (subfolder) return { type: "subfolder", value: subfolder };
- 
+
     const character = charactersRecord[selectedItemId];
     if (character) return { type: "character", value: character };
- 
+
     return { type: "nothing", value: null };
   });
- 
+
   const selectedMod = $derived(
     selectedModId ? saved.mods[selectedModId] : undefined,
   );
- 
+
   // Changing the sidebar selection closes any open mod.
   $effect(() => {
     selectedItemId;
     selectedModId = undefined;
   });
- 
+
   // Several groups can share a folder, so their counts are summed.
   const folderStats = $derived.by(() => {
-    const map = new Map<string, Stats>();
+    const map = new SvelteMap<string, Stats>();
     for (const group of groupedMods) {
       const { enabled, total } = countEnabled(group.items);
-      const prev = map.get(group.folder.name) ?? { enabled: 0, total: 0 };
-      map.set(group.folder.name, {
+      const prev = map.get(group.id) ?? { enabled: 0, total: 0 };
+      map.set(group.id, {
         enabled: prev.enabled + enabled,
         total: prev.total + total,
       });
     }
     return map;
   });
-  const statsFor = (folderName: string): Stats =>
-    folderStats.get(folderName) ?? { enabled: 0, total: 0 };
+  const statsFor = (folderId: string): Stats =>
+    folderStats.get(folderId) ?? { enabled: 0, total: 0 };
   const allStats = $derived(countEnabled(mods));
- 
+
   let sidebarTab = $state<SidebarTab>("all");
   let sidebarSearch = $state("");
   const sidebarQuery = $derived(sidebarSearch.trim().toLowerCase());
   const matchesSidebar = (name: string) =>
     name.toLowerCase().includes(sidebarQuery);
- 
+
   const filteredSubfolders = $derived(
     subfolders.filter(([name]) => matchesSidebar(name)),
   );
+  // Match the display name and the id, so "Von" and "Lycaon" both work.
   const filteredCharacters = $derived(
-    characters.filter(
-      ([name, folder]) =>
-        matchesSidebar(name) &&
-        (sidebarTab !== "with-mods" || statsFor(folder.name).total > 0),
-    ),
+    characters.filter(([id, folder]) => {
+      const matchesSearch = matchesSidebar(folder.name) || matchesSidebar(id);
+      const hasMods = statsFor(id).total > 0;
+      return matchesSearch && (sidebarTab === "all" || hasMods);
+    }),
   );
- 
+
   let modFilter = $state<ModFilter>("all");
   let modSearch = $state("");
   let modSearchEl = $state<HTMLInputElement | null>(null);
   const modQuery = $derived(modSearch.trim().toLowerCase());
- 
+
   const selectedGroups = $derived(
     selected.type === "nothing"
       ? groupedMods
       : groupedMods.filter((g) => g.folder.name === selected.value.name),
   );
- 
+
   type Group = (typeof groupedMods)[number];
- 
+
   function filterGroups(
     groups: Group[],
     predicate: (mod: ModSaved, group: Group) => boolean,
@@ -181,31 +182,26 @@
       }))
       .filter((group) => group.items.length > 0);
   }
- 
-  function matchesSearch(mod: ModSaved, group: Group) {
-    if (!modQuery) return true;
-    return [mod.submission?.name, mod.submission?.author, group.name].some(
-      (field) => field?.toLowerCase().includes(modQuery),
+
+  const matchesSearch = (mod: ModSaved, group: Group) =>
+    !modQuery ||
+    [mod.submission?.name, mod.submission?.author, group.id].some((field) =>
+      field?.toLowerCase().includes(modQuery),
     );
-  }
- 
-  function matchesFilter(mod: ModSaved) {
-    if (modFilter === "all") return true;
-    return isEnabled(mod) === (modFilter === "enabled");
-  }
- 
+
+  const matchesFilter = (mod: ModSaved) =>
+    modFilter === "all" || isEnabled(mod) === (modFilter === "enabled");
+
   // Search is applied first so the tab counts reflect it.
   const searchedGroups = $derived(filterGroups(selectedGroups, matchesSearch));
-  const visibleGroups = $derived(
-    filterGroups(searchedGroups, (mod) => matchesFilter(mod)),
-  );
+  const visibleGroups = $derived(filterGroups(searchedGroups, matchesFilter));
   const visibleFlat = $derived(
     visibleGroups.flatMap((group) =>
       group.items.map((mod) => ({ group, mod })),
     ),
   );
   const visibleCount = $derived(visibleFlat.length);
- 
+
   const filterCounts = $derived.by<Record<ModFilter, number>>(() => {
     const searched = searchedGroups.flatMap((g) => g.items);
     const enabledCount = searched.filter(isEnabled).length;
@@ -215,27 +211,23 @@
       disabled: searched.length - enabledCount,
     };
   });
- 
+
   const loadedInSelection = $derived(
     sumBy(selectedGroups, (g) => g.items.filter(isEnabled).length),
   );
- 
-  // enabled/total for a group header, ignoring tab/search filters
-  const groupStats = (groupName: string): Stats =>
-    countEnabled(selectedGroups.find((g) => g.name === groupName)?.items ?? []);
- 
+
   let conflictsOpen = $state(false);
   const showConflictUi = $derived(!hideConflicts);
- 
+
   const conflicts = $derived.by<Conflict[]>(() =>
     groupedMods.flatMap((group) => {
-      if (!(group.folder.name in charactersRecord)) return [];
+      if (!charactersRecord[group.id]) return [];
       const on = group.items.filter(isEnabled);
       const packCount = sumBy(on, activePackCount);
       if (packCount <= 1) return [];
       return [
         {
-          name: group.name,
+          characterId: group.id,
           folderName: group.folder.name,
           mods: on,
           packCount,
@@ -243,22 +235,22 @@
       ];
     }),
   );
- 
+
   // every mod with an enabled pack on a conflicting character
   const conflictModIds = $derived(
     new Set(conflicts.flatMap((c) => c.mods.map((m) => m.id))),
   );
- 
+
   async function openConflictMod(c: Conflict, mod: ModSaved) {
     conflictsOpen = false;
-    selectedItemId = c.folderName;
+    selectedItemId = c.characterId;
     await tick();
     selectedModId = mod.id;
   }
- 
+
   let selectionMode = $state(false);
   const selectedModIds = new SvelteSet<string>();
- 
+
   const selectedMods = $derived(
     [...selectedModIds]
       .map((id) => saved.mods[id])
@@ -269,28 +261,28 @@
     visibleFlat.length > 0 &&
       visibleFlat.every(({ mod }) => selectedModIds.has(mod.id)),
   );
- 
+
   // Switching tools resets selection.
   $effect(() => {
     toolId;
     clearModSelection();
   });
- 
+
   function toggleModSelection(id: string) {
     if (selectedModIds.has(id)) selectedModIds.delete(id);
     else selectedModIds.add(id);
   }
- 
+
   function toggleSelectionMode() {
     if (selectionMode) clearModSelection();
     else selectionMode = true;
   }
- 
+
   function clearModSelection() {
     selectedModIds.clear();
     selectionMode = false;
   }
- 
+
   function handleSelectAllVisible() {
     // Capture first: the derived flips as soon as the first id is removed.
     const deselect = allVisibleSelected;
@@ -299,13 +291,13 @@
       else selectedModIds.add(mod.id);
     }
   }
- 
+
   function handleDeleteSelected() {
     const ids = selectedMods.map((m) => m.id);
     clearModSelection();
     ids.forEach((id) => saved.remove(id));
   }
- 
+
   function handleEnableSelected() {
     for (const mod of selectedMods) {
       const packIds = (mod.packages ?? []).map((pack) => pack.id);
@@ -313,46 +305,73 @@
     }
     clearModSelection();
   }
- 
+
   function handleDisableSelected() {
     for (const mod of selectedMods) {
       if (isEnabled(mod)) saved.setAsEnabledPkgs(mod.id, []);
     }
     clearModSelection();
   }
- 
+
   let presetDialogOpen = $state(false);
   let presetName = $state("");
   let viewingPreset = $state<number | undefined>(undefined);
- 
+
+  const bulkActions = [
+    {
+      icon: Power,
+      label: "Enable all packs",
+      variant: "outline",
+      onclick: handleEnableSelected,
+    },
+    {
+      icon: PowerOff,
+      label: "Disable all packs",
+      variant: "outline",
+      onclick: handleDisableSelected,
+    },
+    {
+      icon: Plus,
+      label: "Add to preset",
+      variant: "outline",
+      onclick: () => (presetDialogOpen = true),
+    },
+    {
+      icon: Trash2,
+      label: "Delete",
+      variant: "destructive",
+      onclick: handleDeleteSelected,
+    },
+  ] as const;
+
   // modId -> chosen packId, for mods that are off and have several packs
   let packChoices = $state<Record<string, string>>({});
- 
+
   const packLabel = (pack: Pack) => pack.name ?? pack.id;
   const needsPackChoice = (mod: ModSaved) =>
     !isEnabled(mod) && (mod.packages?.length ?? 0) > 1;
- 
+
   const modsNeedingChoice = $derived(selectedMods.filter(needsPackChoice));
- 
+
   const canCreatePreset = $derived(
     presetName.trim() !== "" &&
       selectedModCount > 0 &&
       modsNeedingChoice.every((mod) => packChoices[mod.id]),
   );
- 
+
   function presetPackIds(mod: ModSaved): string[] {
     const packs = mod.packages ?? [];
     if (isEnabled(mod)) return packs.filter(isActivePack).map((p) => p.id);
     if (packs.length === 1) return [packs[0].id];
     return packChoices[mod.id] ? [packChoices[mod.id]] : [];
   }
- 
+
   function closePresetDialog() {
     presetDialogOpen = false;
     presetName = "";
     packChoices = {};
   }
- 
+
   function handleCreatePreset() {
     if (!canCreatePreset) return;
     saved.createPresetFromItems(
@@ -366,7 +385,7 @@
     closePresetDialog();
     clearModSelection();
   }
- 
+
   const totalSize = $derived(
     sumBy(
       mods.flatMap((m) => m.packages ?? []),
@@ -376,14 +395,14 @@
           : pack.manifest.size,
     ),
   );
- 
+
   const config = $derived.by<GameConfig>(() => {
     const presets = Object.values(saved.presets).filter(
       (preset) => preset.toolId === toolId,
     );
     const viewedPreset = presets.find((p) => p.id === viewingPreset);
     const presetModIds = new Set(viewedPreset?.mods?.map((m) => m.modId));
- 
+
     return {
       game: {
         id: toolId,
@@ -399,33 +418,28 @@
         loaded: allStats.enabled,
         total: mods.length,
         sizeOnDisk: formatSize(totalSize),
-        overlaps: 0,
-        updates: 0,
+        overlaps: conflicts.length,
+        updates: updates.countFor(toolId),
       },
       launchVanilla: false,
     };
   });
- 
-  const handleSubfolderSelected = (folder: Subfolder) =>
-    (selectedItemId = folder.id);
-  const handleCharacterSelected = (folder: CharacterFolder) =>
-    (selectedItemId = folder.name);
- 
+
   function handleModCardClick(mod: ModSaved) {
     if (selectionMode) toggleModSelection(mod.id);
     else selectedModId = mod.id;
   }
- 
+
   function handleRetryInstall(mod: ModSaved) {
     if (!mod.submissionFiles || !mod.packages) return;
     saved.add(mod.submission, mod.submissionFiles, mod.packages);
   }
- 
+
   function handleOpenLink(mod: ModSaved) {
     const link = modLink(mod);
     if (link) Browser.OpenURL(link);
   }
- 
+
   function handleWindowKeydown(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
       e.preventDefault();
@@ -434,9 +448,9 @@
     }
   }
 </script>
- 
+
 <svelte:window onkeydown={handleWindowKeydown} />
- 
+
 {#snippet countBadge(stats: Stats)}
   {#if stats.total > 0}
     <span
@@ -447,7 +461,18 @@
     </span>
   {/if}
 {/snippet}
- 
+
+{#snippet clearButton(onclick: () => void)}
+  <button
+    type="button"
+    class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+    aria-label="Clear search"
+    {onclick}
+  >
+    <X class="size-4" />
+  </button>
+{/snippet}
+
 {#snippet tabButton(
   label: string,
   active: boolean,
@@ -468,7 +493,7 @@
     {/if}
   </button>
 {/snippet}
- 
+
 {#snippet sidebarSection(
   title: string,
   count: number,
@@ -496,13 +521,13 @@
     </Sidebar.Group>
   </Collapsible.Root>
 {/snippet}
- 
+
 {#snippet modCard(group: (typeof visibleGroups)[number], mod: ModSaved)}
   {@const isSelected = selectedModIds.has(mod.id)}
   <div class="relative isolate h-full min-w-0 rounded-lg">
     <div class="h-full min-w-0 *:h-full *:w-full *:min-w-0">
       <ModCard
-        item={{ name: group.name, folder: group.folder, local: mod }}
+        item={{ id: group.id, folder: group.folder, local: mod }}
         conflict={showConflictUi && conflictModIds.has(mod.id)}
         onClick={() => handleModCardClick(mod)}
         onRetry={() => handleRetryInstall(mod)}
@@ -510,7 +535,7 @@
         onToggle={() => saved.toggleAllPkgs(mod.id)}
       />
     </div>
- 
+
     {#if selectionMode}
       {#if isSelected}
         <div
@@ -537,11 +562,11 @@
     {/if}
   </div>
 {/snippet}
- 
+
 <div class="overflow-clip">
   <Resizable.PaneGroup
     direction="horizontal"
-    class="h-full max-h-[90vh] min-h-[90vh] w-full overflow-clip rounded-sm border"
+    class="h-full max-h-[calc(100vh-56px)] min-h-[calc(100vh-56px)] w-full overflow-clip rounded-sm border"
   >
     <!-- Left: sidebar -->
     <Resizable.Pane defaultSize={20} minSize={10} maxSize={40}>
@@ -559,7 +584,7 @@
               () => (sidebarTab = "all"),
             )}
           </div>
- 
+
           <div class="relative">
             <Search
               class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -570,18 +595,11 @@
               class="h-8 px-8"
             />
             {#if sidebarSearch}
-              <button
-                type="button"
-                class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label="Clear search"
-                onclick={() => (sidebarSearch = "")}
-              >
-                <X class="size-4" />
-              </button>
+              {@render clearButton(() => (sidebarSearch = ""))}
             {/if}
           </div>
         </div>
- 
+
         <div class="min-h-0 flex-1 overflow-y-auto">
           <Sidebar.Group>
             <Sidebar.GroupContent>
@@ -598,16 +616,16 @@
               </Sidebar.Menu>
             </Sidebar.GroupContent>
           </Sidebar.Group>
- 
+
           {#snippet otherItems()}
-            {#each filteredSubfolders as [name, folder] (name)}
+            {#each filteredSubfolders as [id, folder] (id)}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
-                  isActive={folder.name === selected.value?.name}
-                  onclick={() => handleSubfolderSelected(folder)}
+                  isActive={selectedItemId === folder.id}
+                  onclick={() => (selectedItemId = folder.id)}
                 >
-                  <span class="truncate">{name}</span>
-                  {@render countBadge(statsFor(folder.name))}
+                  <span class="truncate">{folder.name}</span>
+                  {@render countBadge(statsFor(folder.id))}
                 </Sidebar.MenuButton>
               </Sidebar.MenuItem>
             {:else}
@@ -616,23 +634,23 @@
               </p>
             {/each}
           {/snippet}
- 
+
           {#snippet characterItems()}
-            {#each filteredCharacters as [name, folder] (name)}
+            {#each filteredCharacters as [id, folder] (id)}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
-                  isActive={folder.name === selected.value?.name}
-                  onclick={() => handleCharacterSelected(folder)}
+                  isActive={selectedItemId === id}
+                  onclick={() => (selectedItemId = id)}
                 >
                   {#if folder.icon}
                     <img
                       class="size-8 rounded-sm object-contain"
                       src={folder.icon}
-                      alt={name}
+                      alt={folder.name}
                     />
                   {/if}
-                  <span class="truncate">{name}</span>
-                  {@render countBadge(statsFor(folder.name))}
+                  <span class="truncate">{folder.name}</span>
+                  {@render countBadge(statsFor(id))}
                 </Sidebar.MenuButton>
               </Sidebar.MenuItem>
             {:else}
@@ -641,7 +659,7 @@
               </p>
             {/each}
           {/snippet}
- 
+
           {@render sidebarSection(
             "Other",
             filteredSubfolders.length,
@@ -655,9 +673,9 @@
         </div>
       </div>
     </Resizable.Pane>
- 
+
     <Resizable.Handle withHandle />
- 
+
     <!-- Center: mod library -->
     <Resizable.Pane defaultSize={60} minSize={40}>
       <div class="flex h-full min-h-0 w-full flex-col overflow-clip">
@@ -670,7 +688,7 @@
           game={config.game.name.toUpperCase()}
           loaded={loadedInSelection}
         />
- 
+
         <!-- Toolbar -->
         <div class="flex flex-col gap-3 border-b p-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -684,7 +702,7 @@
                 )}
               {/each}
             </div>
- 
+
             <div class="flex flex-wrap items-center gap-2">
               <div class="relative w-full sm:w-64">
                 <Search
@@ -697,17 +715,10 @@
                   class="h-8 px-8"
                 />
                 {#if modSearch}
-                  <button
-                    type="button"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label="Clear search"
-                    onclick={() => (modSearch = "")}
-                  >
-                    <X class="size-4" />
-                  </button>
+                  {@render clearButton(() => (modSearch = ""))}
                 {/if}
               </div>
- 
+
               <Button
                 variant="ghost"
                 size="icon"
@@ -727,7 +738,7 @@
                   </span>
                 {/if}
               </Button>
- 
+
               <Button
                 variant={selectionMode ? "secondary" : "ghost"}
                 size="sm"
@@ -738,7 +749,7 @@
                 <Check class="size-4" />
                 Select
               </Button>
- 
+
               <Button
                 variant={groupMods ? "secondary" : "ghost"}
                 size="sm"
@@ -752,7 +763,7 @@
               </Button>
             </div>
           </div>
- 
+
           {#if selectionMode}
             <div
               class="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2"
@@ -779,53 +790,25 @@
                   Clear
                 </Button>
               </div>
- 
+
               <div class="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  class="h-8 gap-1"
-                  disabled={selectedModCount === 0}
-                  onclick={handleEnableSelected}
-                >
-                  <Power class="size-4" />
-                  Enable all packs
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  class="h-8 gap-1"
-                  disabled={selectedModCount === 0}
-                  onclick={handleDisableSelected}
-                >
-                  <PowerOff class="size-4" />
-                  Disable all packs
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  class="h-8 gap-1"
-                  disabled={selectedModCount === 0}
-                  onclick={() => (presetDialogOpen = true)}
-                >
-                  <Plus class="size-4" />
-                  Add to preset
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  class="h-8 gap-1"
-                  disabled={selectedModCount === 0}
-                  onclick={handleDeleteSelected}
-                >
-                  <Trash2 class="size-4" />
-                  Delete
-                </Button>
+                {#each bulkActions as { icon: Icon, label, variant, onclick } (label)}
+                  <Button
+                    {variant}
+                    size="sm"
+                    class="h-8 gap-1"
+                    disabled={selectedModCount === 0}
+                    {onclick}
+                  >
+                    <Icon class="size-4" />
+                    {label}
+                  </Button>
+                {/each}
               </div>
             </div>
           {/if}
         </div>
- 
+
         <!-- Mod grid -->
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           {#if visibleCount === 0}
@@ -834,23 +817,18 @@
             </p>
           {:else if groupMods}
             <div class="flex flex-col gap-4">
-              {#each visibleGroups as group (group.name)}
-                {@const stats = groupStats(group.name)}
+              {#each visibleGroups as group (group.id)}
                 <section class="flex flex-col gap-2">
                   <h2
                     class="flex items-baseline gap-2 px-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground"
                   >
-                    <span class="truncate">{group.name}</span>
-                    <span
-                      class="tabular-nums {stats.enabled > 0
-                        ? 'text-primary'
-                        : ''}"
-                    >
-                      {stats.enabled}/{stats.total}
-                    </span>
+                    <span class="truncate">{group.folder.name}</span>
+                    <div>
+                      {@render countBadge(statsFor(group.id))}
+                    </div>
                   </h2>
                   <div class={gridClass}>
-                    {#each group.items as mod (`${group.name}:${mod.id}`)}
+                    {#each group.items as mod (`${group.folder.name}:${mod.id}`)}
                       {@render modCard(group, mod)}
                     {/each}
                   </div>
@@ -859,7 +837,7 @@
             </div>
           {:else}
             <div class={gridClass}>
-              {#each visibleFlat as { group, mod } (`${group.name}:${mod.id}`)}
+              {#each visibleFlat as { group, mod } (`${group.folder.name}:${mod.id}`)}
                 {@render modCard(group, mod)}
               {/each}
             </div>
@@ -867,15 +845,15 @@
         </div>
       </div>
     </Resizable.Pane>
- 
+
     <Resizable.Handle withHandle />
- 
+
     <!-- Right: config -->
     <Resizable.Pane defaultSize={20} minSize={10} maxSize={40}>
       <LibraryConfig
         {config}
         {selectedMod}
-        folders={characters.map(it => it[1])}
+        folders={charactersRecord}
         onTogglePack={(mod: ModSaved, pkg: Pack) =>
           saved.enablePkg(mod.id, pkg.id)}
         onselectmod={(id: string) => (selectedModId = id)}
@@ -889,7 +867,7 @@
     </Resizable.Pane>
   </Resizable.PaneGroup>
 </div>
- 
+
 <Dialog.Root bind:open={conflictsOpen}>
   <Dialog.Content class="sm:max-w-xl">
     <Dialog.Header>
@@ -902,13 +880,13 @@
         in game, so keep one on for each. Click a name to open it.
       </Dialog.Description>
     </Dialog.Header>
- 
+
     {#if conflicts.length > 0}
       <div class="flex max-h-80 flex-col gap-4 overflow-y-auto">
         {#each conflicts as c (c.folderName)}
           <div class="flex flex-col gap-2">
             <p class="text-sm text-muted-foreground">
-              {c.name} · {c.packCount} packs on
+              {c.characterId} · {c.packCount} packs on
               {#if c.mods.length > 1}across {c.mods.length} mods{/if}
             </p>
             <div class="flex flex-wrap gap-2">
@@ -933,7 +911,7 @@
         {/each}
       </div>
     {/if}
- 
+
     <div class="flex items-center justify-between gap-4 border-t pt-3">
       <div class="space-y-0.5">
         <p class="text-sm font-semibold">Don't highlight conflicts</p>
@@ -949,7 +927,7 @@
     </div>
   </Dialog.Content>
 </Dialog.Root>
- 
+
 <Dialog.Root bind:open={presetDialogOpen}>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
@@ -959,13 +937,13 @@
         mods keep their enabled packs, and mods with a single pack use it.
       </Dialog.Description>
     </Dialog.Header>
- 
+
     <Input
       bind:value={presetName}
       placeholder="Preset name"
       onkeydown={(e) => e.key === "Enter" && handleCreatePreset()}
     />
- 
+
     {#if modsNeedingChoice.length > 0}
       <div class="flex max-h-64 flex-col gap-3 overflow-y-auto">
         <p class="text-sm text-muted-foreground">
@@ -994,7 +972,7 @@
         {/each}
       </div>
     {/if}
- 
+
     <Dialog.Footer>
       <Button variant="outline" onclick={closePresetDialog}>Cancel</Button>
       <Button disabled={!canCreatePreset} onclick={handleCreatePreset}>
@@ -1003,4 +981,3 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
- 

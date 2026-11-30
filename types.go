@@ -38,6 +38,7 @@ type PackUpdate struct {
 
 type ModUpdate struct {
 	ModID     string       `json:"modId"`
+	ToolId    ToolID       `json:"toolId"`
 	CheckedAt int64        `json:"checkedAt"`
 	Updates   []PackUpdate `json:"updates"`
 }

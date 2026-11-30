@@ -7,6 +7,8 @@ export interface ModUpdates {
   checking: boolean;
   checkingIds: Record<string, boolean>;
   readonly count: number;
+  readonly countByTool: Record<string, number>;
+  countFor(toolId: string): number;
   has(modId: string): boolean;
   checkAll(): Promise<void>;
   check(modId: string): Promise<ModUpdate | null>;
@@ -22,6 +24,16 @@ export function setModUpdatesContext(initial: () => Record<string, ModUpdate>) {
     checkingIds: {},
     get count() {
       return Object.keys(this.updates).length;
+    },
+    get countByTool() {
+      const counts: Record<string, number> = {};
+      for (const { toolId } of Object.values(this.updates)) {
+        counts[toolId] = (counts[toolId] ?? 0) + 1;
+      }
+      return counts;
+    },
+    countFor(toolId) {
+      return this.countByTool[toolId] ?? 0;
     },
     has(modId) {
       return modId in this.updates;

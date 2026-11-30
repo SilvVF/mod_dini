@@ -2,9 +2,9 @@ package main
 
 var ZenlessCharacters = CharacterCategory{
 	Characters: map[string]CharacterFolder{
-		"Von Lycaon": {
+		"Lycaon": {
 			Name:    "Von Lycaon",
-			Sources: map[string]string{"gamebanana": "30309", "local": "Von Lycaon"},
+			Sources: map[string]string{"gamebanana": "30309", "local": "Lycaon"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802109702bf.png",
 		},
 		"Wise": {
@@ -17,74 +17,74 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "30334", "local": "Belle"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880202023af0.png",
 		},
-		"Alexandrina Sebastiane": {
+		"Rina": {
 			Name:    "Alexandrina Sebastiane",
-			Sources: map[string]string{"gamebanana": "30335", "local": "Alexandrina Sebastiane"},
+			Sources: map[string]string{"gamebanana": "30335", "local": "Rina"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68801f7c58e90.png",
 		},
-		"Anby Demara": {
+		"Anby": {
 			Name:    "Anby Demara",
-			Sources: map[string]string{"gamebanana": "30336", "local": "Anby Demara"},
+			Sources: map[string]string{"gamebanana": "30336", "local": "Anby"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68801f9677d60.png",
 		},
-		"Anton Ivanov": {
+		"Anton": {
 			Name:    "Anton Ivanov",
-			Sources: map[string]string{"gamebanana": "30337", "local": "Anton Ivanov"},
+			Sources: map[string]string{"gamebanana": "30337", "local": "Anton"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68801f913ebfd.png",
 		},
-		"Ben Bigger": {
+		"Ben": {
 			Name:    "Ben Bigger",
-			Sources: map[string]string{"gamebanana": "30338", "local": "Ben Bigger"},
+			Sources: map[string]string{"gamebanana": "30338", "local": "Ben"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802025154a2.png",
 		},
-		"Billy Kid": {
+		"Billy": {
 			Name:    "Billy Kid",
-			Sources: map[string]string{"gamebanana": "30339", "local": "Billy Kid"},
+			Sources: map[string]string{"gamebanana": "30339", "local": "Billy"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880202dd005a.png",
 		},
-		"Corin Wickes": {
+		"Corin": {
 			Name:    "Corin Wickes",
-			Sources: map[string]string{"gamebanana": "30340", "local": "Corin Wickes"},
+			Sources: map[string]string{"gamebanana": "30340", "local": "Corin"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802042411e5.png",
 		},
-		"Ellen Joe": {
+		"Ellen": {
 			Name:    "Ellen Joe",
-			Sources: map[string]string{"gamebanana": "30341", "local": "Ellen Joe"},
+			Sources: map[string]string{"gamebanana": "30341", "local": "Ellen"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802045acf1f.png",
 		},
-		"Grace Howard": {
+		"Grace": {
 			Name:    "Grace Howard",
-			Sources: map[string]string{"gamebanana": "30342", "local": "Grace Howard"},
+			Sources: map[string]string{"gamebanana": "30342", "local": "Grace"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880204e4ab41.png",
 		},
-		"Koleda Belobog": {
+		"Koleda": {
 			Name:    "Koleda Belobog",
-			Sources: map[string]string{"gamebanana": "30343", "local": "Koleda Belobog"},
+			Sources: map[string]string{"gamebanana": "30343", "local": "Koleda"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880218e23b76.png",
 		},
-		"Luciana de Montefio": {
+		"Lucy": {
 			Name:    "Luciana de Montefio",
-			Sources: map[string]string{"gamebanana": "30344", "local": "Luciana de Montefio"},
+			Sources: map[string]string{"gamebanana": "30344", "local": "Lucy"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880219faadde.png",
 		},
-		"Nekomiya Mana": {
+		"Nekomata": {
 			Name:    "Nekomiya Mana",
-			Sources: map[string]string{"gamebanana": "30345", "local": "Nekomiya Mana"},
+			Sources: map[string]string{"gamebanana": "30345", "local": "Nekomata"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688021a8820be.png",
 		},
-		"Nicole Demara": {
+		"Nicole": {
 			Name:    "Nicole Demara",
-			Sources: map[string]string{"gamebanana": "30346", "local": "Nicole Demara"},
+			Sources: map[string]string{"gamebanana": "30346", "local": "Nicole"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688021b432ccd.png",
 		},
-		"Piper Wheel": {
+		"Piper": {
 			Name:    "Piper Wheel",
-			Sources: map[string]string{"gamebanana": "30347", "local": "Piper Wheel"},
+			Sources: map[string]string{"gamebanana": "30347", "local": "Piper"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802260a03a1.png",
 		},
-		"Soldier 11": {
+		"Soldier11": {
 			Name:    "Soldier 11",
-			Sources: map[string]string{"gamebanana": "30348", "local": "Soldier 11"},
+			Sources: map[string]string{"gamebanana": "30348", "local": "Soldier11"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020d182d71.png",
 		},
 		"Soukaku": {
@@ -92,14 +92,14 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "30349", "local": "Soukaku"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020d8b0588.png",
 		},
-		"Zhu Yuan": {
+		"ZhuYuan": {
 			Name:    "Zhu Yuan",
-			Sources: map[string]string{"gamebanana": "30350", "local": "Zhu Yuan"},
+			Sources: map[string]string{"gamebanana": "30350", "local": "ZhuYuan"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880215c7dd3d.png",
 		},
-		"Seth Lowell": {
+		"Seth": {
 			Name:    "Seth Lowell",
-			Sources: map[string]string{"gamebanana": "30577", "local": "Seth Lowell"},
+			Sources: map[string]string{"gamebanana": "30577", "local": "Seth"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880227aea7f7.png",
 		},
 		"Qingyi": {
@@ -107,29 +107,29 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "30578", "local": "Qingyi"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688022732c334.png",
 		},
-		"Hoshimi Miyabi": {
+		"Miyabi": {
 			Name:    "Hoshimi Miyabi",
-			Sources: map[string]string{"gamebanana": "30579", "local": "Hoshimi Miyabi"},
+			Sources: map[string]string{"gamebanana": "30579", "local": "Miyabi"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020525e72e.png",
 		},
-		"Jane Doe": {
+		"Jane": {
 			Name:    "Jane Doe",
-			Sources: map[string]string{"gamebanana": "30580", "local": "Jane Doe"},
+			Sources: map[string]string{"gamebanana": "30580", "local": "Jane"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880216d8ef4e.png",
 		},
-		"Caesar King": {
+		"Caesar": {
 			Name:    "Caesar King",
-			Sources: map[string]string{"gamebanana": "32164", "local": "Caesar King"},
+			Sources: map[string]string{"gamebanana": "32164", "local": "Caesar"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880203cc8387.png",
 		},
-		"Burnice White": {
+		"Burnice": {
 			Name:    "Burnice White",
-			Sources: map[string]string{"gamebanana": "32531", "local": "Burnice White"},
+			Sources: map[string]string{"gamebanana": "32531", "local": "Burnice"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880203460d5d.png",
 		},
-		"Yanagi Tsukishiro": {
+		"Yanagi": {
 			Name:    "Yanagi Tsukishiro",
-			Sources: map[string]string{"gamebanana": "33018", "local": "Yanagi Tsukishiro"},
+			Sources: map[string]string{"gamebanana": "33018", "local": "Yanagi"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688021362ae6a.png",
 		},
 		"Lighter": {
@@ -137,29 +137,29 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "33590", "local": "Lighter"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880219895db1.png",
 		},
-		"Asaba Harumasa": {
+		"Harumasa": {
 			Name:    "Asaba Harumasa",
-			Sources: map[string]string{"gamebanana": "34036", "local": "Asaba Harumasa"},
+			Sources: map[string]string{"gamebanana": "34036", "local": "Harumasa"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68801f84a739f.png",
 		},
-		"Astra Yao": {
+		"Astra": {
 			Name:    "Astra Yao",
-			Sources: map[string]string{"gamebanana": "34740", "local": "Astra Yao"},
+			Sources: map[string]string{"gamebanana": "34740", "local": "Astra"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880201ac98e0.png",
 		},
-		"Evelyn Chevalier": {
+		"Evelyn": {
 			Name:    "Evelyn Chevalier",
-			Sources: map[string]string{"gamebanana": "35123", "local": "Evelyn Chevalier"},
+			Sources: map[string]string{"gamebanana": "35123", "local": "Evelyn"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802049b9df6.png",
 		},
-		"Pulchra Fellini": {
+		"Pulchra": {
 			Name:    "Pulchra Fellini",
-			Sources: map[string]string{"gamebanana": "35673", "local": "Pulchra Fellini"},
+			Sources: map[string]string{"gamebanana": "35673", "local": "Pulchra"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802267199f2.png",
 		},
-		"Soldier 0 Anby": {
+		"Soldier0": {
 			Name:    "Soldier 0 Anby",
-			Sources: map[string]string{"gamebanana": "35835", "local": "Soldier 0 Anby"},
+			Sources: map[string]string{"gamebanana": "35835", "local": "Soldier0"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688022812533e.png",
 		},
 		"Trigger": {
@@ -167,14 +167,14 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "36133", "local": "Trigger"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020e4257b1.png",
 		},
-		"Vivian Banshee": {
+		"Vivian": {
 			Name:    "Vivian Banshee",
-			Sources: map[string]string{"gamebanana": "36560", "local": "Vivian Banshee"},
+			Sources: map[string]string{"gamebanana": "36560", "local": "Vivian"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020fed3d80.png",
 		},
-		"Hugo Vlad": {
+		"Hugo": {
 			Name:    "Hugo Vlad",
-			Sources: map[string]string{"gamebanana": "36836", "local": "Hugo Vlad"},
+			Sources: map[string]string{"gamebanana": "36836", "local": "Hugo"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68802167b1f68.png",
 		},
 		"Yixuan": {
@@ -182,24 +182,24 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "37289", "local": "Yixuan"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880212c0ae1e.png",
 		},
-		"Pan Yinhu": {
+		"PanYinhu": {
 			Name:    "Pan Yinhu",
-			Sources: map[string]string{"gamebanana": "37308", "local": "Pan Yinhu"},
+			Sources: map[string]string{"gamebanana": "37308", "local": "PanYinhu"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880225a3a33c.png",
 		},
-		"Ju Fufu": {
+		"JuFufu": {
 			Name:    "Ju Fufu",
-			Sources: map[string]string{"gamebanana": "37309", "local": "Ju Fufu"},
+			Sources: map[string]string{"gamebanana": "37309", "local": "JuFufu"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6880218846023.png",
 		},
-		"Yuzuha Ukinami": {
+		"Yuzuha": {
 			Name:    "Yuzuha Ukinami",
-			Sources: map[string]string{"gamebanana": "38177", "local": "Yuzuha Ukinami"},
+			Sources: map[string]string{"gamebanana": "38177", "local": "Yuzuha"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/688020f7c4ca0.png",
 		},
-		"Alice Thymefield": {
+		"Alice": {
 			Name:    "Alice Thymefield",
-			Sources: map[string]string{"gamebanana": "38196", "local": "Alice Thymefield"},
+			Sources: map[string]string{"gamebanana": "38196", "local": "Alice"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68801f9b72225.png",
 		},
 		"Seed": {
@@ -207,24 +207,24 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "39338", "local": "Seed"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68be341ee0016.png",
 		},
-		"Orphie Magnusson": {
+		"Orphie": {
 			Name:    "Orphie Magnusson",
-			Sources: map[string]string{"gamebanana": "39946", "local": "Orphie Magnusson"},
+			Sources: map[string]string{"gamebanana": "39946", "local": "Orphie"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68d99a45ce153.png",
 		},
-		"Komano Manato": {
+		"Manato": {
 			Name:    "Komano Manato",
-			Sources: map[string]string{"gamebanana": "40360", "local": "Komano Manato"},
+			Sources: map[string]string{"gamebanana": "40360", "local": "Manato"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68efc6b2b9a84.png",
 		},
-		"Lucia Elowen": {
+		"Lucia": {
 			Name:    "Lucia Elowen",
-			Sources: map[string]string{"gamebanana": "40361", "local": "Lucia Elowen"},
+			Sources: map[string]string{"gamebanana": "40361", "local": "Lucia"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/68efc6a1177c8.png",
 		},
-		"Yidhari Murphy": {
+		"Yidhari": {
 			Name:    "Yidhari Murphy",
-			Sources: map[string]string{"gamebanana": "40880", "local": "Yidhari Murphy"},
+			Sources: map[string]string{"gamebanana": "40880", "local": "Yidhari"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/690b8e4d43c77.png",
 		},
 		"Dialyn": {
@@ -237,9 +237,9 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "41775", "local": "Banyue"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6942f059d98a8.png",
 		},
-		"Ye Shunguang": {
+		"YeShunguang": {
 			Name:    "Ye Shunguang",
-			Sources: map[string]string{"gamebanana": "42116", "local": "Ye Shunguang"},
+			Sources: map[string]string{"gamebanana": "42116", "local": "YeShunguang"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/69556970f28e6.png",
 		},
 		"Zhao": {
@@ -257,9 +257,9 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "43004", "local": "Aria"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/69838c9148df6.png",
 		},
-		"Nangong Yu": {
+		"NangongYu": {
 			Name:    "Nangong Yu",
-			Sources: map[string]string{"gamebanana": "43311", "local": "Nangong Yu"},
+			Sources: map[string]string{"gamebanana": "43311", "local": "NangongYu"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/698e402d068a1.png",
 		},
 		"Cissia": {
@@ -272,19 +272,19 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "45448", "local": "Promeia"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/69fb61f79964f.png",
 		},
-		"Starlight Billy": {
+		"BillyStarlight": {
 			Name:    "Starlight Billy",
-			Sources: map[string]string{"gamebanana": "46113", "local": "Starlight Billy"},
+			Sources: map[string]string{"gamebanana": "46113", "local": "BillyStarlight"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a1b3972a44fb.png",
 		},
-		"Norma Hollowell": {
+		"Norma": {
 			Name:    "Norma Hollowell",
-			Sources: map[string]string{"gamebanana": "46552", "local": "Norma Hollowell"},
+			Sources: map[string]string{"gamebanana": "46552", "local": "Norma"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a304901415ff.png",
 		},
-		"Velina Airgid": {
+		"Velina": {
 			Name:    "Velina Airgid",
-			Sources: map[string]string{"gamebanana": "46553", "local": "Velina Airgid"},
+			Sources: map[string]string{"gamebanana": "46553", "local": "Velina"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a3049153ba47.png",
 		},
 		"Pyrois": {
@@ -292,34 +292,34 @@ var ZenlessCharacters = CharacterCategory{
 			Sources: map[string]string{"gamebanana": "46646", "local": "Pyrois"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a32cb4a6ed78.png",
 		},
-		"Remielle Dan": {
+		"Remielle": {
 			Name:    "Remielle Dan",
-			Sources: map[string]string{"gamebanana": "47714", "local": "Remielle Dan"},
+			Sources: map[string]string{"gamebanana": "47714", "local": "Remielle"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a68e4b7a6ab0.png",
 		},
-		"Sigrid de L'Azur": {
+		"Sigrid": {
 			Name:    "Sigrid de L'Azur",
-			Sources: map[string]string{"gamebanana": "47715", "local": "Sigrid de L'Azur"},
+			Sources: map[string]string{"gamebanana": "47715", "local": "Sigrid"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a68e57e738cd.png",
 		},
-		"Claret Flint": {
+		"Claret": {
 			Name:    "Claret Flint",
-			Sources: map[string]string{"gamebanana": "49001", "local": "Claret Flint"},
+			Sources: map[string]string{"gamebanana": "49001", "local": "Claret"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a9d066da1f66.png",
 		},
-		"Roxy Ifrita Pryce": {
+		"Roxy": {
 			Name:    "Roxy Ifrita Pryce",
-			Sources: map[string]string{"gamebanana": "49002", "local": "Roxy Ifrita Pryce"},
+			Sources: map[string]string{"gamebanana": "49002", "local": "Roxy"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6a9d06e5181aa.png",
 		},
-		"Phoenix Reffaella": {
+		"Phoenix": {
 			Name:    "Phoenix Reffaella",
-			Sources: map[string]string{"gamebanana": "50547", "local": "Phoenix Reffaella"},
+			Sources: map[string]string{"gamebanana": "50547", "local": "Phoenix"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6ad824fcd2d32.png",
 		},
-		"Severian Lowell": {
+		"Severian": {
 			Name:    "Severian Lowell",
-			Sources: map[string]string{"gamebanana": "50548", "local": "Severian Lowell"},
+			Sources: map[string]string{"gamebanana": "50548", "local": "Severian"},
 			Icon:    "https://images.gamebanana.com/img/ico/ModCategory/6ad8256e398be.png",
 		},
 	},

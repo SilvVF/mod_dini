@@ -28,7 +28,7 @@
 </script>
 
 <div
-  class="flex max-h-screen min-h-0 flex-col overflow-hidden border border-border bg-card text-card-foreground shadow-xl"
+  class="flex h-screen flex-col overflow-hidden border border-border bg-card text-card-foreground shadow-xl"
 >
   <!-- Header -->
   <div

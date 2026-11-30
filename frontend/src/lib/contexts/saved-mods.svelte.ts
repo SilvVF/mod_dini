@@ -25,6 +25,7 @@ export interface SavedMods {
   enablePkg(modId: string, id: string): void;
   toggleAllPkgs(id: string): void;
   remove(modID: string): void;
+  removePreset(presetId: number): void;
   createPresetFromActivePacks(name: string, toolId: string): void;
   createPreset(name: string, toolId: string, modIds?: string[]): void;
   createPresetFromItems(
@@ -99,6 +100,9 @@ export function setSavedModsContext(
         enabled.add(id);
       }
       this.setAsEnabledPkgs(mod.id, Array.from(enabled));
+    },
+    removePreset(presetId: number) {
+      ModService.RemovePreset(presetId);
     },
     removeFromPreset(presetId: number, modId: string) {
       const preset = this.presets[presetId];

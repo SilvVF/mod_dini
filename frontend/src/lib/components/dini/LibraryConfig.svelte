@@ -6,7 +6,6 @@
   import { getProcessContext } from "#lib/contexts/process.svelte.js";
   import { tools } from "#lib/state/app.svelte.js";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.js";
-  import type { CharacterFolder } from "#lib/bindings/changeme/models.js";
 
   let {
     config,
@@ -31,11 +30,11 @@
     process ? processState.running(process) : undefined,
   );
 
-function handleRecategorize(folder: CharacterFolder) {
-    if (!selectedMod) return;
+  function handleRecategorize(folderId: string) {
+    if (!selectedMod || !folders?.[folderId]) return;
     saved.updateInfo(selectedMod.id, {
       Name: null,
-      CharacterId: folder.name,
+      CharacterId: folders[folderId].sources?.["local"] ?? null,
     });
   }
 
@@ -69,7 +68,7 @@ function handleRecategorize(folder: CharacterFolder) {
             mod={selectedMod}
             onTogglePack={(pack) => onTogglePack(selectedMod, pack)}
             onclose={onclosemod}
-            folders={folders}
+            {folders}
             onopenfolder={() => onopenfolder?.(selectedMod)}
             onopenlink={() => onopenlink?.(selectedMod)}
             onrename={handleRename}

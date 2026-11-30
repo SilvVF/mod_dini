@@ -10,7 +10,7 @@ export interface Game {
 }
 
 export type Conflict = {
-  name: string;
+  characterId: string;
   folderName: string;
   mods: ModSaved[]; // mods with at least one enabled pack
   packCount: number; // total enabled packs across those mods
@@ -41,7 +41,7 @@ export interface SidebarProps {
   /** When null/undefined the sidebar shows the game config, otherwise the mod config */
   selectedMod?: ModSaved | null;
   /** Folder options for the mod "Folder" select */
-  folders?: CharacterFolder[];
+  folders?: Record<string, CharacterFolder>;
   onselectmod?: (id: string) => void;
   onclosemod?: () => void;
   onunloadmod?: (id: string) => void;

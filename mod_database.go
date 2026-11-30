@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,30 @@ var (
 	GROUP_BUCKET                = []byte("MOD_GROUP")
 	ErrDownloadBucketNotCreated = errors.New("download bucket has not been created yet")
 )
+
+func (ms *ModService) RemovePreset(id uint64) error {
+	err := ms.db.Update(func(tx *bolt.Tx) error {
+		bkt := tx.Bucket(GROUP_BUCKET)
+		if bkt == nil {
+			return errors.New("group does not exist")
+		}
+		return bkt.Delete(i64tob(id))
+	})
+
+	if err != nil {
+		return err
+	}
+
+	ms.app.Event.Emit("group-removed", id)
+
+	return nil
+}
+
+func i64tob(v uint64) []byte {
+	b := make([]byte, 8)
+	binary.BigEndian.PutUint64(b, v)
+	return b
+}
 
 func (ms *ModService) EnablePreset(id uint64) error {
 	var preset Preset
