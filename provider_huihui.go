@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -255,10 +256,8 @@ func (h *HuiHuiProvider) parseSubmissionPage(ctx context.Context, html io.Reader
 			return
 		}
 
-		for _, existing := range images {
-			if existing == src {
-				return
-			}
+		if slices.Contains(images, src) {
+			return
 		}
 
 		images = append(images, src)

@@ -1,12 +1,5 @@
 <script lang="ts">
-  import {
-    Diamond,
-    ChevronRight,
-    X,
-    DeleteIcon,
-    Delete,
-    Trash2,
-  } from "@lucide/svelte";
+  import { Diamond, ChevronRight, X, Trash2 } from "@lucide/svelte";
   import type { GameConfig } from "./types.js";
   import { getSavedModsContext } from "../../contexts/saved-mods.svelte.js";
   import * as DropdownMenu from "../ui/dropdown-menu/index.js";
@@ -34,7 +27,7 @@
       label: "loaded",
     },
     { value: config.stats.sizeOnDisk, label: "on disk" },
-    { value: String(config.stats.overlaps), label: "overlaps" },
+    { value: String(config.stats.overlaps), label: "conflicts" },
     { value: String(config.stats.updates), label: "updates" },
   ]);
 

@@ -66,9 +66,21 @@
   const localMod: ModSaved | undefined = $derived(
     saved.mods[`${submission.provider}:${submission.submissionId}`],
   );
-  let toolId = $derived(localMod?.toolId ?? data.resolvedToolId ?? undefined);
+  const toolKey = $derived(`tool:${submission.submissionId}`);
   const toolLocked = $derived(!!localMod || !!data.resolvedToolId);
+
+  let toolId = $derived(
+    localMod?.toolId ??
+      data.resolvedToolId ??
+      localStorage.getItem(toolKey) ??
+      undefined,
+  );
   const needsTool = $derived(!toolId);
+
+  function selectTool(id: string) {
+    toolId = id;
+    localStorage.setItem(toolKey, id);
+  }
 
   const characters = $derived(
     compact(
@@ -187,15 +199,25 @@
     deselected = [];
   }
 
+  const heroKey = $derived(`hero:${submission.submissionId}`);
   const heroFromApi = $derived(submission.hero);
-  let selectedHero = $derived(heroFromApi);
-  const hero = $derived(selectedHero ?? undefined);
   const canSelectHero = $derived(heroFromApi == null && localMod == null);
+
+  let selectedHeroId = $derived(
+    canSelectHero ? localStorage.getItem(heroKey) : heroFromApi,
+  );
+  const heroId = $derived(selectedHeroId ?? undefined);
+
+  function selectHero(id: string | null) {
+    selectedHeroId = id;
+    if (id) localStorage.setItem(heroKey, id);
+    else localStorage.removeItem(heroKey);
+  }
 
   let heroQuery = $state("");
   const filteredCharacters = $derived(
-    Object.entries(characters).filter(([name]) =>
-      name.toLowerCase().includes(heroQuery.trim().toLowerCase()),
+    Object.entries(characters).filter(([_, folder]) =>
+      folder.name.toLowerCase().includes(heroQuery.trim().toLowerCase()),
     ),
   );
 
@@ -239,7 +261,7 @@
 
   function handleConfirmDownload(packs: PackageView[]) {
     if (!toolId) return;
-    if (canSelectHero && selectedHero) submission.hero = selectedHero;
+    if (canSelectHero && selectedHeroId) submission.hero = selectedHeroId;
     saved.add(
       submission,
       files,
@@ -285,20 +307,25 @@
 {/snippet}
 
 {#snippet heroCard()}
+  {@const characterFolder = heroId ? characters[heroId] : undefined}
   <div class={card}>
     <Avatar class="size-10">
-      {#if hero && characters[hero]}
-        <AvatarImage src={characters[hero].icon} alt={hero} />
+      {#if heroId && characterFolder}
+        <AvatarImage src={characterFolder.icon} alt={heroId} />
       {/if}
-      <AvatarFallback>{initials(hero ?? "?")}</AvatarFallback>
+      <AvatarFallback
+        >{initials(
+          characterFolder ? characterFolder.name : "?",
+        )}</AvatarFallback
+      >
     </Avatar>
 
     <div class="min-w-0 flex-1">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 pb-1">
         <span class={label}>Hero</span>
         {#if heroFromApi}
           <Badge variant="outline" class="h-5 px-1.5 text-[10px]">API</Badge>
-        {:else if hero}
+        {:else if heroId}
           <Badge variant="outline" class="h-5 px-1.5 text-[10px]">Manual</Badge>
         {/if}
       </div>
@@ -306,16 +333,16 @@
       {#if canSelectHero}
         <Select.Root
           type="single"
-          value={selectedHero ?? ""}
-          onValueChange={(value) => (selectedHero = value || null)}
+          value={selectedHeroId ?? ""}
+          onValueChange={(value) => selectHero(value || null)}
           onOpenChange={(open) => {
             if (!open) heroQuery = "";
           }}
         >
           <Select.Trigger
-            class="h-7 w-full border-0 bg-transparent p-0 text-left font-semibold shadow-none"
+            class="h-8 w-full border-0 px-2 text-left font-semibold shadow-none"
           >
-            {hero ?? "Select a character"}
+            {characterFolder ? characterFolder.name : "Select a character"}
           </Select.Trigger>
 
           <Select.Content>
@@ -329,8 +356,8 @@
               />
             </div>
 
-            {#each filteredCharacters as [name, character] (name)}
-              <Select.Item value={name} label={name}>
+            {#each filteredCharacters as [id, character] (id)}
+              <Select.Item value={id} label={character.name}>
                 <div class="flex items-center gap-2">
                   {#if character.icon}
                     <img
@@ -339,7 +366,7 @@
                       class="size-5 rounded-full object-cover"
                     />
                   {/if}
-                  <span>{name}</span>
+                  <span>{character.name}</span>
                 </div>
               </Select.Item>
             {:else}
@@ -350,7 +377,40 @@
           </Select.Content>
         </Select.Root>
       {:else}
-        <div class="truncate font-semibold">{hero ?? "Unknown"}</div>
+        <div class="truncate font-semibold">
+          {characterFolder?.name ?? "Unknown"}
+        </div>
+      {/if}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet toolCard(span: string)}
+  <div class={cn(card, span, needsTool && "border-destructive/60")}>
+    <div class={tile}><Wrench class="size-4" /></div>
+    <div class="min-w-0 flex-1">
+      <div class={cn(label, "pb-1")}>Install to</div>
+      {#if toolLocked}
+        <div class="truncate font-mono font-semibold">
+          {toolName(toolId ?? "")}
+        </div>
+      {:else}
+        <Select.Root
+          type="single"
+          value={toolId ?? ""}
+          onValueChange={(v) => selectTool(v)}
+        >
+          <Select.Trigger
+            class="h-8 w-full border-0 px-2 font-mono font-semibold shadow-none"
+          >
+            {toolId ? toolName(toolId) : "Select a tool"}
+          </Select.Trigger>
+          <Select.Content>
+            {#each tools as t (t.id)}
+              <Select.Item value={t.id} label={toolName(t.id)} />
+            {/each}
+          </Select.Content>
+        </Select.Root>
       {/if}
     </div>
   </div>
@@ -376,37 +436,6 @@
         <ChevronRight class="size-4" />
       </a>
     {/if}
-  </div>
-{/snippet}
-
-{#snippet toolCard(span: string)}
-  <div class={cn(card, span, needsTool && "border-destructive/60")}>
-    <div class={tile}><Wrench class="size-4" /></div>
-    <div class="min-w-0 flex-1">
-      <div class={label}>Install to</div>
-      {#if toolLocked}
-        <div class="truncate font-mono font-semibold">
-          {toolName(toolId ?? "")}
-        </div>
-      {:else}
-        <Select.Root
-          type="single"
-          value={toolId ?? ""}
-          onValueChange={(v) => (toolId = v)}
-        >
-          <Select.Trigger
-            class="h-7 w-full border-0 bg-transparent p-0 font-mono font-semibold shadow-none"
-          >
-            {toolId ? toolName(toolId) : "Select a tool"}
-          </Select.Trigger>
-          <Select.Content>
-            {#each tools as t (t.id)}
-              <Select.Item value={t.id} label={toolName(t.id)} />
-            {/each}
-          </Select.Content>
-        </Select.Root>
-      {/if}
-    </div>
   </div>
 {/snippet}
 
