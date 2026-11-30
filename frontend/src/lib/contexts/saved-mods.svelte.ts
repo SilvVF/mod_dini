@@ -15,7 +15,6 @@ import {
 import { compact } from "#lib/ts-ext.ts";
 import { displayError } from "#lib/state/log-store.svelte.ts";
 
-
 export interface SavedMods {
   mods: Record<string, ModSaved>;
   presets: Record<number, Preset>;
@@ -42,6 +41,7 @@ export interface SavedMods {
   removeFromPreset(presetId: number, modId: string): void;
   renamePreset(presetId: number, name: string): void;
   enablePreset(presetId: number): void;
+  addToPreset(presetId: number, modId: string, packIds: string[]): void;
 }
 
 const SAVED_MODS_KEY = Symbol("savedMods");
@@ -109,6 +109,15 @@ export function setSavedModsContext(
     },
     removePreset(presetId: number) {
       run(ModService.RemovePreset(presetId), "Couldn't remove preset");
+    },
+    addToPreset(presetId: number, modId: string, packIds: string[]) {
+      run(
+        ModService.AddToPreset(presetId, {
+          modId: modId,
+          packIds: packIds,
+        }),
+        "Couldn't add mod to preset",
+      );
     },
     removeFromPreset(presetId: number, modId: string) {
       const preset = this.presets[presetId];

@@ -7,6 +7,7 @@
     Eye,
     EyeOff,
     FolderOpen,
+    ListPlus,
     Pencil,
     X,
   } from "@lucide/svelte";
@@ -17,6 +18,11 @@
   } from "@tanstack/svelte-query";
   import { Events } from "@wailsio/runtime";
   import {
+    LightboxGallery,
+    GalleryImage,
+    GalleryThumbnail,
+  } from "svelte-lightbox";
+  import {
     InstallState,
     StorageState,
     type CharacterFolder,
@@ -24,13 +30,16 @@
     type ModKeybindUpdate,
     type ModSaved,
     type Pack,
+    type Preset,
   } from "#lib/bindings/changeme/models.ts";
   import { ModService } from "#lib/bindings/changeme/index.ts";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
+  import { AddToPresetState } from "#lib/state/add-to-preset.svelte.ts";
   import { cn } from "#lib/utils.ts";
   import { Badge } from "#lib/components/ui/badge/index.ts";
   import { Button } from "#lib/components/ui/button/index.ts";
   import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
+  import * as Dialog from "#lib/components/ui/dialog/index.ts";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
   import Input from "#lib/components/ui/input/input.svelte";
   import { Label } from "#lib/components/ui/label/index.ts";
@@ -87,6 +96,30 @@
 
   let previewMenuOpen = $state(false);
 
+  // All images for the lightbox; the first one is the thumbnail
+  const gallery = $derived.by(() => {
+    const sub = mod.submission;
+    const urls = [sub.thumbnailUrl, ...(sub.images ?? [])].filter(
+      (u): u is string => !!u,
+    );
+    return [...new Set(urls)];
+  });
+
+  const thumbnail = $derived(gallery[0]);
+
+  const addTo = new AddToPresetState(savedCtx, () => mod);
+  let presetMenuOpen = $state(false);
+
+  function addToPreset(preset: Preset) {
+    presetMenuOpen = false;
+    addTo.start(preset);
+  }
+
+  function removeFromPreset(preset: Preset) {
+    presetMenuOpen = false;
+    addTo.remove(preset);
+  }
+
   let renaming = $state(false);
   let nameDraft = $state("");
   let nameInput = $state<HTMLInputElement | null>(null);
@@ -116,6 +149,7 @@
     ),
   );
 
+  // Reset per-mod UI state when switching mods
   $effect(() => {
     void mod.id;
     renaming = false;
@@ -306,12 +340,45 @@
       onResize={(size) => (imageSize = size)}
     >
       <div class="bg-muted relative size-full overflow-hidden">
-        {#if mod.submission.thumbnailUrl}
-          <img
-            src={mod.submission.thumbnailUrl}
-            alt=""
-            class="size-full object-cover"
-          />
+        {#if thumbnail}
+          <div class="absolute inset-0">
+            {#key mod.id}
+              <LightboxGallery imagePreset="fullscreen" keepBodyScroll={true}>
+                <svelte:fragment slot="thumbnail">
+                  <GalleryThumbnail id={0}>
+                    <button
+                      type="button"
+                      class="group focus-visible:ring-ring absolute inset-0 block cursor-zoom-in overflow-hidden outline-none focus-visible:ring-2"
+                      aria-label={`View ${gallery.length} image${gallery.length === 1 ? "" : "s"}`}
+                    >
+                      <img
+                        src={thumbnail}
+                        alt={mod.submission.name}
+                        class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      />
+                      {#if gallery.length > 1}
+                        <span
+                          class="bg-background/80 absolute right-3 bottom-3 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur"
+                        >
+                          {gallery.length} images
+                        </span>
+                      {/if}
+                    </button>
+                  </GalleryThumbnail>
+                </svelte:fragment>
+
+                {#each gallery as image, index (image)}
+                  <GalleryImage title="" description="">
+                    <img
+                      src={image}
+                      alt={`${mod.submission.name} ${index + 1}`}
+                      class="h-full max-h-[90vh] w-full max-w-[95vw] object-contain"
+                    />
+                  </GalleryImage>
+                {/each}
+              </LightboxGallery>
+            {/key}
+          </div>
         {:else}
           <Box
             class="text-muted-foreground/40 absolute inset-0 m-auto size-12"
@@ -325,14 +392,14 @@
         <Button
           variant="secondary"
           size="icon"
-          class="absolute top-3 right-3 size-9 rounded-full backdrop-blur"
+          class="absolute top-3 right-3 z-10 size-9 rounded-full backdrop-blur"
           aria-label="Close"
           onclick={onclose}
         >
           <X class="size-4" />
         </Button>
 
-        <div class="absolute bottom-3 left-3">
+        <div class="absolute bottom-3 left-3 z-10">
           {#if previewable.length === 1}
             <Button
               variant="secondary"
@@ -480,6 +547,85 @@
             />
           </div>
 
+          <!-- Presets -->
+          <section class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class={sectionTitle}>Presets</h3>
+
+              <DropdownMenu.Root bind:open={presetMenuOpen}>
+                <DropdownMenu.Trigger>
+                  {#snippet child({ props })}
+                    <Button
+                      {...props}
+                      variant="outline"
+                      size="sm"
+                      class="gap-2 rounded-full"
+                    >
+                      <ListPlus class="size-4" />
+                      Add to preset
+                    </Button>
+                  {/snippet}
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Content
+                  align="end"
+                  class="max-h-72 w-56 overflow-y-auto rounded-xl p-1.5"
+                >
+                  <DropdownMenu.Label>Add to preset</DropdownMenu.Label>
+                  {#each addTo.presets as preset (preset.id)}
+                    <DropdownMenu.Item
+                      class="gap-2.5 py-2"
+                      onSelect={() => addToPreset(preset)}
+                    >
+                      <span class="flex-1 truncate">{preset.name}</span>
+                      {#if addTo.isInPreset(preset)}
+                        <Check class="text-muted-foreground size-4" />
+                      {/if}
+                    </DropdownMenu.Item>
+                  {:else}
+                    <DropdownMenu.Item class="py-2" disabled>
+                      No presets for this tool
+                    </DropdownMenu.Item>
+                  {/each}
+
+                  {#if addTo.inPresets.length > 0}
+                    <DropdownMenu.Separator />
+                    <DropdownMenu.Label>Remove from preset</DropdownMenu.Label>
+                    {#each addTo.inPresets as preset (preset.id)}
+                      <DropdownMenu.Item
+                        class="text-destructive focus:text-destructive gap-2.5 py-2"
+                        onSelect={() => removeFromPreset(preset)}
+                      >
+                        <span class="flex-1 truncate">{preset.name}</span>
+                      </DropdownMenu.Item>
+                    {/each}
+                  {/if}
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
+            </div>
+
+            {#if addTo.inPresets.length > 0}
+              <div class="flex flex-wrap gap-1.5">
+                {#each addTo.inPresets as preset (preset.id)}
+                  <Badge variant="secondary" class="gap-1 pr-1">
+                    <span class="max-w-40 truncate">{preset.name}</span>
+                    <button
+                      type="button"
+                      class="hover:bg-background/60 rounded-full p-0.5"
+                      aria-label={`Remove from ${preset.name}`}
+                      onclick={() => removeFromPreset(preset)}
+                    >
+                      <X class="size-3" />
+                    </button>
+                  </Badge>
+                {/each}
+              </div>
+            {:else}
+              <p class="text-muted-foreground text-sm">
+                Not in any preset yet.
+              </p>
+            {/if}
+          </section>
+
           {#if packs.length > 1}
             <section class="space-y-2">
               <h3 class={sectionTitle}>Packs</h3>
@@ -585,7 +731,7 @@
               </div>
               {#if !hideDescription}
                 <div
-                  class="text-muted-foreground [&_a]:text-primary text-sm leading-relaxed [&_a]:underline [&_img]:max-w-full [&_img]:rounded-md"
+                  class="text-muted-foreground [&_a]:text-primary max-h-48 overflow-y-auto pr-2 text-sm leading-relaxed [&_a]:underline [&_img]:max-w-full [&_img]:rounded-md"
                 >
                   {@html mod.submission.description}
                 </div>
@@ -666,3 +812,35 @@
     </Button>
   </footer>
 </div>
+
+<Dialog.Root bind:open={addTo.open}>
+  <Dialog.Content class="sm:max-w-md">
+    <Dialog.Header>
+      <Dialog.Title>Add to {addTo.target?.name}</Dialog.Title>
+      <Dialog.Description>
+        Choose which packs of {mod.submission.name} to include.
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <div class="flex flex-col gap-1">
+      {#each addTo.packs as pack (pack.id)}
+        <Label
+          class="hover:bg-muted flex cursor-pointer items-center gap-3 rounded-lg p-2.5 font-normal"
+        >
+          <Checkbox
+            checked={addTo.isSelected(pack.id)}
+            onCheckedChange={(c) => addTo.toggle(pack.id, c === true)}
+          />
+          <span class="truncate">{packLabel(pack)}</span>
+        </Label>
+      {/each}
+    </div>
+
+    <Dialog.Footer>
+      <Button variant="outline" onclick={() => addTo.close()}>Cancel</Button>
+      <Button disabled={!addTo.canConfirm} onclick={() => addTo.confirm()}>
+        Add to preset
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

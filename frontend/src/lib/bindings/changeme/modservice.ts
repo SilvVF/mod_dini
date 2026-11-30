@@ -17,6 +17,10 @@ export function AcceptUpdate(modId: string, fileIds: string[] | null): $Cancella
     return $Call.ByID(1493831612, modId, fileIds);
 }
 
+export function AddToPreset(presetId: number, item: $models.PresetItem): $CancellablePromise<void> {
+    return $Call.ByID(787501210, presetId, item);
+}
+
 export function CheckAllUpdates(): $CancellablePromise<void> {
     return $Call.ByID(198830812);
 }

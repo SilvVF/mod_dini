@@ -453,7 +453,7 @@ export interface Subfolder {
 
 export interface Submission {
     "provider": string;
-    "SubmissionType": string;
+    "submissionType": string;
     "submissionId": string;
     "slug": string;
     "name": string;

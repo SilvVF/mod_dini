@@ -2,6 +2,7 @@
   import type {
     CharacterFolder,
     ModSaved,
+    Preset,
     RootFolder,
     Subfolder,
   } from "#lib/bindings/changeme/index.ts";
@@ -20,6 +21,8 @@
     Box,
     CircleArrowUp,
     Ellipsis,
+    ListMinus,
+    ListPlus,
     LoaderCircle,
     RefreshCw,
     RotateCcw,
@@ -42,9 +45,13 @@
   import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
   import { Switch } from "#lib/components/ui/switch/index.ts";
   import { getModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
-  import { formatDate } from "date-fns";
   import DateDisplay from "./DateDisplay.svelte";
   import { epochSecondsToDate } from "./utils";
+  import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
+  import { AddToPresetState } from "#lib/state/add-to-preset.svelte.ts";
+  import * as Dialog from "../ui/dialog";
+  import { Label } from "../ui/label";
+  import { Checkbox } from "../ui/checkbox";
 
   interface Props {
     item: GroupedCharacter;
@@ -150,6 +157,18 @@
   function previewPack(e: Event, pack: Pack) {
     openPreview(e, item.local.id, pack.id);
     menuOpen = false;
+  }
+
+  const addTo = new AddToPresetState(getSavedModsContext(), () => item.local);
+
+  function addToPreset(preset: Preset) {
+    menuOpen = false;
+    addTo.start(preset);
+  }
+
+  function removeFromPreset(preset: Preset) {
+    menuOpen = false;
+    addTo.remove(preset);
   }
 
   const stop = (e: Event) => e.stopPropagation();
@@ -345,6 +364,63 @@
               <DropdownMenu.Separator />
             {/if}
 
+            {#if ready}
+              <DropdownMenu.Sub>
+                <DropdownMenu.SubTrigger class={menuItem}>
+                  <ListPlus class={menuIcon} />
+                  Add to preset
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.SubContent
+                  class="max-h-72 w-52 overflow-y-auto rounded-xl p-1.5"
+                >
+                  {#each addTo.presets as preset (preset.id)}
+                    <DropdownMenu.Item
+                      class={menuItem}
+                      onSelect={() => addToPreset(preset)}
+                    >
+                      <span class="flex-1 truncate">{preset.name}</span>
+                      {#if addTo.isInPreset(preset)}
+                        <span class="text-muted-foreground text-xs">Added</span>
+                      {/if}
+                    </DropdownMenu.Item>
+                  {:else}
+                    <DropdownMenu.Item class={menuItem} disabled>
+                      No presets for this tool
+                    </DropdownMenu.Item>
+                  {/each}
+                  <DropdownMenu.Item class={menuItem} disabled>
+                    No presets for this tool
+                  </DropdownMenu.Item>
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Sub>
+              <DropdownMenu.Separator />
+            {/if}
+
+            {#if ready && addTo.inPresets.length > 0}
+              <DropdownMenu.Sub>
+                <DropdownMenu.SubTrigger class={menuItem}>
+                  <ListMinus class={menuIcon} />
+                  Remove from preset
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.SubContent
+                  class="max-h-72 w-52 overflow-y-auto rounded-xl p-1.5"
+                >
+                  {#each addTo.inPresets as preset (preset.id)}
+                    <DropdownMenu.Item
+                      class={cn(
+                        menuItem,
+                        "text-destructive focus:text-destructive",
+                      )}
+                      onSelect={() => removeFromPreset(preset)}
+                    >
+                      <span class="flex-1 truncate">{preset.name}</span>
+                    </DropdownMenu.Item>
+                  {/each}
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Sub>
+              <DropdownMenu.Separator />
+            {/if}
+
             {#if canCheckUpdate}
               <DropdownMenu.Item
                 class={menuItem}
@@ -382,4 +458,35 @@
       </div>
     </div>
   </div>
+  <Dialog.Root bind:open={addTo.open}>
+    <Dialog.Content class="sm:max-w-md">
+      <Dialog.Header>
+        <Dialog.Title>Add to {addTo.target?.name}</Dialog.Title>
+        <Dialog.Description>
+          Choose which packs of {submission?.name ?? item.folder.name} to include.
+        </Dialog.Description>
+      </Dialog.Header>
+
+      <div class="flex flex-col gap-1">
+        {#each addTo.packs as pack (pack.id)}
+          <Label
+            class="hover:bg-muted flex cursor-pointer items-center gap-3 rounded-lg p-2.5 font-normal"
+          >
+            <Checkbox
+              checked={addTo.isSelected(pack.id)}
+              onCheckedChange={(c) => addTo.toggle(pack.id, c === true)}
+            />
+            <span class="truncate">{packLabel(pack)}</span>
+          </Label>
+        {/each}
+      </div>
+
+      <Dialog.Footer>
+        <Button variant="outline" onclick={() => addTo.close()}>Cancel</Button>
+        <Button disabled={!addTo.canConfirm} onclick={() => addTo.confirm()}>
+          Add to preset
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
 </Card>

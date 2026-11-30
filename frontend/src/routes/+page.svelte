@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageProps } from "./$types";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import { Collapsible } from "bits-ui";
   import { Browser } from "@wailsio/runtime";
@@ -44,14 +44,24 @@
   import { appState, toolBanner, toolName } from "#lib/state/app.svelte.ts";
   import { compact, sumBy } from "#lib/ts-ext.ts";
   import { getModUpdatesContext } from "#lib/contexts/mod-updates.svelte.ts";
+  import {
+    PageFilters,
+    type ModFilter,
+  } from "#lib/state/lib-filters.svelte.ts";
 
-  type ModFilter = "all" | "enabled" | "disabled";
-  type SidebarTab = "all" | "with-mods";
   type Stats = { enabled: number; total: number };
 
   let { data }: PageProps = $props();
   const saved = getSavedModsContext();
   const updates = getModUpdatesContext();
+
+  // URL-synced filters: modFilter, modSearch, sidebarTab, sidebarSearch, selectedItemId
+  const f = new PageFilters();
+
+  $effect(() => {
+    appState.activeTool;
+    f.reset(appState.activeTool);
+  });
 
   // Columns follow the pane width (it is resizable), not the window width.
   const gridClass = `grid w-full auto-rows-[22rem] items-stretch gap-4
@@ -98,16 +108,16 @@
     total: items.length,
   });
 
-  let selectedItemId = $state<string | undefined>(undefined);
   let selectedModId = $state<string | undefined>(undefined);
 
   const selected = $derived.by<SelectedItem>(() => {
-    if (!selectedItemId) return { type: "nothing", value: null };
+    const id = f.selectedItemId;
+    if (!id) return { type: "nothing", value: null };
 
-    const subfolder = subfoldersRecord[selectedItemId];
+    const subfolder = subfoldersRecord[id];
     if (subfolder) return { type: "subfolder", value: subfolder };
 
-    const character = charactersRecord[selectedItemId];
+    const character = charactersRecord[id];
     if (character) return { type: "character", value: character };
 
     return { type: "nothing", value: null };
@@ -119,7 +129,7 @@
 
   // Changing the sidebar selection closes any open mod.
   $effect(() => {
-    selectedItemId;
+    f.selectedItemId;
     selectedModId = undefined;
   });
 
@@ -140,9 +150,7 @@
     folderStats.get(folderId) ?? { enabled: 0, total: 0 };
   const allStats = $derived(countEnabled(mods));
 
-  let sidebarTab = $state<SidebarTab>("all");
-  let sidebarSearch = $state("");
-  const sidebarQuery = $derived(sidebarSearch.trim().toLowerCase());
+  const sidebarQuery = $derived(f.sidebarSearch.trim().toLowerCase());
   const matchesSidebar = (name: string) =>
     name.toLowerCase().includes(sidebarQuery);
 
@@ -154,14 +162,12 @@
     characters.filter(([id, folder]) => {
       const matchesSearch = matchesSidebar(folder.name) || matchesSidebar(id);
       const hasMods = statsFor(id).total > 0;
-      return matchesSearch && (sidebarTab === "all" || hasMods);
+      return matchesSearch && (f.sidebarTab === "all" || hasMods);
     }),
   );
 
-  let modFilter = $state<ModFilter>("all");
-  let modSearch = $state("");
   let modSearchEl = $state<HTMLInputElement | null>(null);
-  const modQuery = $derived(modSearch.trim().toLowerCase());
+  const modQuery = $derived(f.modSearch.trim().toLowerCase());
 
   const selectedGroups = $derived(
     selected.type === "nothing"
@@ -190,7 +196,7 @@
     );
 
   const matchesFilter = (mod: ModSaved) =>
-    modFilter === "all" || isEnabled(mod) === (modFilter === "enabled");
+    f.modFilter === "all" || isEnabled(mod) === (f.modFilter === "enabled");
 
   // Search is applied first so the tab counts reflect it.
   const searchedGroups = $derived(filterGroups(selectedGroups, matchesSearch));
@@ -243,7 +249,7 @@
 
   async function openConflictMod(c: Conflict, mod: ModSaved) {
     conflictsOpen = false;
-    selectedItemId = c.characterId;
+    f.selectedItemId = c.characterId;
     await tick();
     selectedModId = mod.id;
   }
@@ -575,13 +581,13 @@
           <div class="flex items-center gap-4 px-1">
             {@render tabButton(
               "With mods",
-              sidebarTab === "with-mods",
-              () => (sidebarTab = "with-mods"),
+              f.sidebarTab === "with-mods",
+              () => (f.sidebarTab = "with-mods"),
             )}
             {@render tabButton(
               "All",
-              sidebarTab === "all",
-              () => (sidebarTab = "all"),
+              f.sidebarTab === "all",
+              () => (f.sidebarTab = "all"),
             )}
           </div>
 
@@ -590,12 +596,12 @@
               class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              bind:value={sidebarSearch}
+              bind:value={f.sidebarSearch}
               placeholder="Find character or folder…"
               class="h-8 px-8"
             />
-            {#if sidebarSearch}
-              {@render clearButton(() => (sidebarSearch = ""))}
+            {#if f.sidebarSearch}
+              {@render clearButton(() => (f.sidebarSearch = ""))}
             {/if}
           </div>
         </div>
@@ -607,7 +613,7 @@
                 <Sidebar.MenuItem>
                   <Sidebar.MenuButton
                     isActive={selected.type === "nothing"}
-                    onclick={() => (selectedItemId = undefined)}
+                    onclick={() => (f.selectedItemId = undefined)}
                   >
                     <span class="font-medium">All mods</span>
                     {@render countBadge(allStats)}
@@ -621,8 +627,8 @@
             {#each filteredSubfolders as [id, folder] (id)}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
-                  isActive={selectedItemId === folder.id}
-                  onclick={() => (selectedItemId = folder.id)}
+                  isActive={f.selectedItemId === folder.id}
+                  onclick={() => (f.selectedItemId = folder.id)}
                 >
                   <span class="truncate">{folder.name}</span>
                   {@render countBadge(statsFor(folder.id))}
@@ -639,8 +645,8 @@
             {#each filteredCharacters as [id, folder] (id)}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton
-                  isActive={selectedItemId === id}
-                  onclick={() => (selectedItemId = id)}
+                  isActive={f.selectedItemId === id}
+                  onclick={() => (f.selectedItemId = id)}
                 >
                   {#if folder.icon}
                     <img
@@ -696,8 +702,8 @@
               {#each modFilterTabs as tab (tab.id)}
                 {@render tabButton(
                   tab.label,
-                  modFilter === tab.id,
-                  () => (modFilter = tab.id),
+                  f.modFilter === tab.id,
+                  () => (f.modFilter = tab.id),
                   filterCounts[tab.id],
                 )}
               {/each}
@@ -710,12 +716,12 @@
                 />
                 <Input
                   bind:ref={modSearchEl}
-                  bind:value={modSearch}
+                  bind:value={f.modSearch}
                   placeholder="Search mods… (Ctrl+F)"
                   class="h-8 px-8"
                 />
-                {#if modSearch}
-                  {@render clearButton(() => (modSearch = ""))}
+                {#if f.modSearch}
+                  {@render clearButton(() => (f.modSearch = ""))}
                 {/if}
               </div>
 
@@ -812,9 +818,20 @@
         <!-- Mod grid -->
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           {#if visibleCount === 0}
-            <p class="py-12 text-center text-sm text-muted-foreground">
-              No mods match the current filters.
-            </p>
+            <div class="flex flex-col items-center gap-3 py-12">
+              <p class="text-center text-sm text-muted-foreground">
+                No mods match the current filters.
+              </p>
+              {#if f.hasActiveFilters}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onclick={() => f.clearModFilters()}
+                >
+                  Clear filters
+                </Button>
+              {/if}
+            </div>
           {:else if groupMods}
             <div class="flex flex-col gap-4">
               {#each visibleGroups as group (group.id)}

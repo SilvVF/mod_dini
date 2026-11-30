@@ -113,7 +113,7 @@ type ManifestEntry struct {
 
 type Submission struct {
 	Provider       string `db:"provider" json:"provider"`
-	SubmissionType string `db:"submission_type" json:"`
+	SubmissionType string `db:"submission_type" json:"submissionType"`
 	SubmissionID   string `db:"submission_id" json:"submissionId"`
 	Slug           string `db:"slug" json:"slug"`
 	Name           string `db:"name" json:"name"`

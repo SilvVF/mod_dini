@@ -115,6 +115,15 @@ func (ms *ModService) GetPresets() []Preset {
 	return ret
 }
 
+func (ms *ModService) AddToPreset(presetId uint64, item PresetItem) error {
+	_, err := ms.updatePreset(presetId, func(preset *Preset) error {
+		preset.Mods = append(preset.Mods, item)
+		return nil
+	})
+
+	return err
+}
+
 func (ms *ModService) UpdatePreset(presetId uint64, name string, items []PresetItem) error {
 	_, err := ms.updatePreset(presetId, func(preset *Preset) error {
 		preset.Name = name
