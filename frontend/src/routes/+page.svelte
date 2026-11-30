@@ -432,7 +432,7 @@
 
   function handleRetryInstall(mod: ModSaved) {
     if (!mod.submissionFiles || !mod.packages) return;
-    saved.add(mod.submission, mod.submissionFiles, mod.packages);
+    saved.add(mod.toolId, mod.submission, mod.submissionFiles, mod.packages);
   }
 
   function handleOpenLink(mod: ModSaved) {

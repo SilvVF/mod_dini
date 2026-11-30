@@ -2,12 +2,15 @@
     import { untrack } from "svelte";
     import { SvelteSet } from "svelte/reactivity";
     import * as Dialog from "../ui/dialog";
+    import * as Select from "../ui/select";
     import { Button } from "../ui/button";
     import { Checkbox } from "../ui/checkbox";
     import Download from "@lucide/svelte/icons/download";
     import HardDrive from "@lucide/svelte/icons/hard-drive";
     import { formatSize } from "./utils";
+    import { cn } from "#lib/utils.ts";
     import type { PackageView } from "#lib/contexts/group-mods.ts";
+    import type { ToolID } from "#lib/bindings/changeme/index.ts";
 
     interface Props {
         packageView: PackageView[];
@@ -15,9 +18,26 @@
         onCancel: () => void;
         modName?: string;
         open: boolean;
+        // Optional tool picker: rendered only when both `tools` and
+        // `onToolChange` are provided
+        tools?: { id: ToolID; name: string }[];
+        toolId?: ToolID;
+        // false when the tool couldn't be detected from the category
+        toolResolved?: boolean;
+        onToolChange?: (id: ToolID) => void;
     }
 
-    let { packageView, onConfirm, onCancel, modName = "Mod", open = $bindable(false) }: Props = $props();
+    let {
+        packageView,
+        onConfirm,
+        onCancel,
+        modName = "Mod",
+        open = $bindable(false),
+        tools,
+        toolId,
+        toolResolved = true,
+        onToolChange,
+    }: Props = $props();
 
     const selectedIds = new SvelteSet<string>();
 
@@ -50,6 +70,11 @@
     );
     const someSelected = $derived(selected.length > 0 && !allSelected);
 
+    const showToolPicker = $derived(!!tools && !!onToolChange);
+    const toolName = $derived(tools?.find((t) => t.id === toolId)?.name);
+    // when the picker is shown, a tool must be chosen before confirming
+    const needsTool = $derived(showToolPicker && !toolId);
+
     function toggle(id: string, checked: boolean) {
         if (checked) selectedIds.add(id);
         else selectedIds.delete(id);
@@ -60,7 +85,7 @@
     }
 
     function confirm() {
-        console.log(selected)
+        if (needsTool) return;
         onConfirm(selected);
         open = false;
     }
@@ -179,6 +204,41 @@
                 </div>
             </div>
 
+            {#if showToolPicker}
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="text-sm text-muted-foreground">
+                        Install to
+                    </span>
+                    <Select.Root
+                        type="single"
+                        value={toolId ?? ""}
+                        onValueChange={(v) => onToolChange?.(v as ToolID)}
+                    >
+                        <Select.Trigger
+                            class={cn(
+                                "w-44",
+                                needsTool &&
+                                    "border-destructive ring-1 ring-destructive",
+                            )}
+                        >
+                            {toolName ?? "Select a tool"}
+                        </Select.Trigger>
+                        <Select.Content>
+                            {#each tools ?? [] as tool (tool.id)}
+                                <Select.Item value={tool.id} label={tool.name}>
+                                    {tool.name}
+                                </Select.Item>
+                            {/each}
+                        </Select.Content>
+                    </Select.Root>
+                    {#if needsTool && !toolResolved}
+                        <span class="text-xs text-destructive">
+                            Couldn't detect a tool from the category, pick one
+                        </span>
+                    {/if}
+                </div>
+            {/if}
+
             <Dialog.Footer
                 class="flex-row items-center justify-between sm:justify-between"
             >
@@ -191,7 +251,7 @@
 
                 <div class="flex items-center gap-2">
                     <Button variant="outline" onclick={cancel}>Cancel</Button>
-                    <Button onclick={confirm}>
+                    <Button onclick={confirm} disabled={needsTool}>
                         <Download class="size-4" />
                         Download Selected
                     </Button>

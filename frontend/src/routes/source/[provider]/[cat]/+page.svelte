@@ -7,7 +7,11 @@
   } from "@tanstack/svelte-query";
   import { createVirtualizer } from "@tanstack/svelte-virtual";
 
-  import { ModService, type Submission } from "#lib/bindings/changeme/index.ts";
+  import {
+    ModService,
+    type Submission,
+    type ToolID,
+  } from "#lib/bindings/changeme/index.ts";
   import SubmissionPreview from "#lib/components/dini/SubmissionPreview.svelte";
   import { Button } from "#lib/components/ui/button/index.ts";
   import * as Select from "#lib/components/ui/select/index.ts";
@@ -24,6 +28,7 @@
   import FileSelectDialog from "#lib/components/dini/FileSelectDialog.svelte";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
   import { afterNavigate, goto } from "$app/navigation";
+  import { toolFromCategory, toolName, tools } from "#lib/state/app.svelte.ts";
 
   const ROW_HEIGHT = 380;
   const GAP_X = 16;
@@ -65,6 +70,12 @@
     });
   }
 
+  function submitSearch() {
+    const value = searchInput.trim();
+    if (value === search) return;
+    setParams({ q: value });
+  }
+
   const subcategories = $derived(page.data.subcategories);
 
   let container = $state<HTMLDivElement>();
@@ -78,6 +89,12 @@
   );
 
   const saved = getSavedModsContext();
+
+  let toolOverride = $state<ToolID | undefined>();
+  $effect(() => {
+    void category;
+    toolOverride = undefined;
+  });
 
   let installTarget = $state<Submission | undefined>();
   let dialogOpen = $state(false);
@@ -95,6 +112,14 @@
       : undefined,
   );
 
+  const installToolId = $derived.by(() => {
+    if (installLocalMod) {
+      return installLocalMod.toolId;
+    } else if (provider && category) {
+      return toolFromCategory(provider, category);
+    }
+  });
+
   const installPackages = $derived(
     installTarget && filesQuery.data
       ? buildPackageViews(
@@ -107,12 +132,14 @@
 
   function handleInstall(submission: Submission) {
     installTarget = submission;
-    dialogOpen = true; // the dialog renders once the files have loaded
+    dialogOpen = true;
   }
 
   function handleConfirmDownload(packs: PackageView[]) {
     if (!installTarget || !filesQuery.data) return;
+    if (!installToolId && !toolOverride) return;
     saved.add(
+      installToolId ?? toolOverride!,
       installTarget,
       filesQuery.data.submissionFiles ?? [],
       packs.map((p) => p.pack),
@@ -189,18 +216,11 @@
     query.fetchNextPage();
   }
 
-  // Debounce search input.
-  $effect(() => {
-    const value = searchInput.trim();
-    if (value === untrack(() => search)) return;
-    const timeout = setTimeout(() => setParams({ q: value }, true), 300);
-    return () => clearTimeout(timeout);
-  });
-
   // Back/forward should update the text box too
   afterNavigate((nav) => {
     if (nav.type === "popstate") searchInput = search;
   });
+
   // Keep the virtualizer in sync with the scroll element + row count, and
   // re-measure when the column count changes.
   $effect(() => {
@@ -296,6 +316,9 @@
             bind:value={searchInput}
             placeholder="Search submissions..."
             class="pl-9"
+            onkeydown={(e) => {
+              if (e.key === "Enter") submitSearch();
+            }}
           />
         </div>
 
@@ -410,7 +433,6 @@
     {/if}
 
     <div class="mt-auto">
-      <!-- Status bar lives outside the scroller so it is always visible. -->
       {#if !query.isPending && !query.isError}
         <div
           class="flex shrink-0 justify-center pb-1 text-sm text-muted-foreground"
@@ -439,6 +461,11 @@
   <FileSelectDialog
     bind:open={dialogOpen}
     packageView={installPackages}
+    tools={installToolId
+      ? undefined
+      : tools.map((t) => ({ id: t.id, name: toolName(t.id) }))}
+    toolId={toolOverride}
+    onToolChange={(id) => (toolOverride = id)}
     onConfirm={handleConfirmDownload}
     onCancel={handleCancelDownload}
   />

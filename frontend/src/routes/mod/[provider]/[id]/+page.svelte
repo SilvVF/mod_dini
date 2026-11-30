@@ -195,7 +195,7 @@
   function applyUpdates() {
     if (!localMod || selectedIds.length === 0) return;
     const packs = installedPacks.filter((p) => selectedIds.includes(p.id));
-    saved.add(submission, files, packs);
+    saved.add(localMod.toolId, submission, files, packs);
     deselected = [];
   }
 
@@ -263,6 +263,7 @@
     if (!toolId) return;
     if (canSelectHero && selectedHeroId) submission.hero = selectedHeroId;
     saved.add(
+      toolId,
       submission,
       files,
       packs.map((p) => p.pack),
@@ -270,7 +271,7 @@
   }
 
   function reinstall() {
-    if (localMod) saved.add(submission, files, installedPacks);
+    if (localMod) saved.add(toolId, submission, files, installedPacks);
   }
 
   function setPackEnabled(pack: Pack, on: boolean) {

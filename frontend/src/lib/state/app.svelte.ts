@@ -1,5 +1,5 @@
 import { Events } from "@wailsio/runtime";
-import { ModService } from "../bindings/changeme";
+import { ModService, ToolID } from "../bindings/changeme";
 import { goto } from "$app/navigation";
 import huihuiIcon from "#lib/assets/huihui168.ico";
 import gamebananaIcon from "#lib/assets/gamebananaIcon.png";
@@ -82,30 +82,37 @@ export function getRouteForProvider(provider: string): string | undefined {
   return undefined;
 }
 
+export const HUIHUI_CATEGORY: Record<ToolID, string> = {
+  zzmi: "zzz",
+  srmi: "starrail",
+  wwmi: "wuwa",
+  gimi: "",
+};
+
+export const GAMEBANANA_CATEGORY: Record<ToolID, string> = {
+  zzmi: "30305",
+  srmi: "22832",
+  wwmi: "29524",
+  gimi: "18140",
+};
+
+export const PROVIDER_CATEGORY: Record<string, Record<ToolID, string>> = {
+  huihui: HUIHUI_CATEGORY,
+  gamebanana: GAMEBANANA_CATEGORY,
+};
+
 export function currentHuiHuiCategory() {
-  switch (appState.activeTool) {
-    case "zzmi":
-      return "zzz";
-    case "srmi":
-      return "starrail";
-    case "wwmi":
-      return "wuwa";
-    case "gimi":
-      return "";
-  }
+  return HUIHUI_CATEGORY[appState.activeTool];
 }
 
 export function currentGamebannaCategory() {
-  switch (appState.activeTool) {
-    case "zzmi":
-      return "30305";
-    case "srmi":
-      return "22832";
-    case "wwmi":
-      return "29524";
-    case "gimi":
-      return "18140";
-  }
+  return GAMEBANANA_CATEGORY[appState.activeTool];
+}
+
+export function toolFromCategory(provider: string, category: string) {
+  const map = PROVIDER_CATEGORY[provider];
+  if (!map || !category) return undefined;
+  return (Object.keys(map) as ToolID[]).find((id) => map[id] === category);
 }
 
 export function toolBanner(toolId: string): string {

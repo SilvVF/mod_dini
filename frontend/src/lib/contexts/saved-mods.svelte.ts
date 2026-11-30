@@ -19,7 +19,12 @@ export interface SavedMods {
   mods: Record<string, ModSaved>;
   presets: Record<number, Preset>;
   dlProgress: Record<string, DataProgress>;
-  add(sub: Submission, files: SubmissionFile[], packs: Pack[]): void;
+  add(
+    toolId: string,
+    sub: Submission,
+    files: SubmissionFile[],
+    packs: Pack[],
+  ): void;
   updateInfo(modId: string, info: ModInfoUpdate): void;
   setAsEnabledPkgs(id: string, ids: string[]): void;
   enablePkg(modId: string, id: string): void;
@@ -56,8 +61,8 @@ export function setSavedModsContext(
     mods: initial(),
     presets: createPresetRecord(initialPresets()),
     dlProgress: {},
-    add(sub, files, packs) {
-      ModService.Save(appState.activeTool, sub, files, packs).catch((e) => {
+    add(toolId, sub, files, packs) {
+      ModService.Save(toolId, sub, files, packs).catch((e) => {
         console.log(e);
       });
     },

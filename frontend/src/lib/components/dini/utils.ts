@@ -56,8 +56,10 @@ export function buildPackageViews(
     return {
       file,
       pack: installed ?? {
+        sourceAddedAt: file.addedAt,
+        sourceMd5: file.md5Checksum,
         id: file.fileId.toString(),
-        modId: `${submission.provider}:${submission.slug}`,
+        modId: `${submission.provider}:${submission.submissionId}`,
         fileId: file.fileId,
         name: file.fileName,
         state: InstallState.$zero,
@@ -67,7 +69,11 @@ export function buildPackageViews(
         archiveSize: -1,
         disabledAt: -1,
         extractedSize: -1,
-        manifest: { relPath: "", size: file.size, hash: file.md5Checksum },
+        manifest: {
+          relPath: "",
+          size: 0,
+          hash: "",
+        },
       },
       status: statusOf(file, installed),
       enabled: installed !== undefined, // "selected" for the dialog
