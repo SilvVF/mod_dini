@@ -2,6 +2,8 @@ package main
 
 import (
 	"embed"
+	"os"
+	"path/filepath"
 
 	"log"
 
@@ -38,8 +40,15 @@ func init() {
 
 func main() {
 
-	// todo(open in Local app data dir)
-	db, err := bolt.Open("my.db", 0600, nil)
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	appDir := filepath.Join(configDir, "mod_dini")
+	os.MkdirAll(appDir, 0600)
+
+	db, err := bolt.Open(filepath.Join(appDir, "dini.db"), 0600, nil)
 	if err != nil {
 		log.Fatal(err)
 	}

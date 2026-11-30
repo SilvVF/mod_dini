@@ -11,9 +11,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -159,6 +161,13 @@ func (ms *ModService) downloadPackage(
 		},
 	})
 
+	// archives does not handle rar5 or whatever so try calling 7z
+	// maybe do something better if not just me using
+	if err != nil && filepath.Ext(f.Name()) == ".rar" {
+		f.Close()
+		err = extractRarFallback(f.Name(), dst)
+	}
+
 	if err != nil {
 		log.Printf("[mod] extract failed mod=%s pkg=%s, removing %s: %v", mod.ID, pkg.ID, dst, err)
 		os.RemoveAll(dst)
@@ -197,6 +206,16 @@ func (ms *ModService) downloadPackage(
 		mod.ID, pkg.ID, time.Since(start).Round(time.Millisecond),
 	)
 	return err
+}
+
+func extractRarFallback(src, dst string) error {
+	cmd := exec.Command("7z", "x", src, "-o"+dst, "-y")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("7z: %w: %s", err, out)
+	}
+	return nil
 }
 
 func httpDownload(

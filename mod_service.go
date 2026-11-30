@@ -656,7 +656,12 @@ func (ms *ModService) Remove(modId string, deleteMeta bool) error {
 
 	ms.sweeper.CancelAndWait(modId)
 
-	unlock := ms.lockMod(modId)
+	// idk how i want to handle this for now just drop until
+	// mod is not busy feels better than stalling until whatever action completes.
+	unlock, ok := ms.tryLockMod(modId)
+	if !ok {
+		return ErrModBusy
+	}
 	defer unlock()
 
 	mod, err := ms.getMod(modId)
