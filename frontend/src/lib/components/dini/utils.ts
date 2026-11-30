@@ -2,13 +2,13 @@ import { ModService } from "#lib/bindings/changeme/index.ts";
 import {
   InstallState,
   StorageState,
-  type CharacterFolder,
   type ModSaved,
   type Submission,
   type SubmissionFile,
 } from "#lib/bindings/changeme/models.ts";
 import { statusOf, type PackageView } from "#lib/contexts/group-mods.ts";
-import { QueryClient, queryOptions } from "@tanstack/svelte-query";
+import { displayError } from "#lib/state/log-store.svelte.ts";
+import { MutationCache, QueryCache, QueryClient, queryOptions } from "@tanstack/svelte-query";
 
 export const epochSecondsToDate = (timestamp: number): Date => {
   return new Date(timestamp * 1000);
@@ -31,7 +31,20 @@ export const formatSize = (bytes: number) =>
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-export const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (err, query) => {
+      if (query.meta?.silent) return;
+      displayError(err);
+    },
+  }),
+  mutationCache: new MutationCache({
+    onError: (err, _vars, _ctx, mutation) => {
+      if (mutation.meta?.silent) return;
+      displayError(err);
+    },
+  }),
+});
 
 export const submissionPageQuery = (
   provider: string | undefined,

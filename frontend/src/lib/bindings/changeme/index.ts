@@ -25,6 +25,7 @@ export type {
     DataProgress,
     FolderConfig,
     ListParams,
+    LogEntry,
     ManifestEntry,
     ModInfoUpdate,
     ModKeyBind,

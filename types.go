@@ -1,5 +1,10 @@
 package main
 
+import (
+	"log/slog"
+	"time"
+)
+
 type InstallState int
 
 const (
@@ -41,6 +46,13 @@ type ModUpdate struct {
 	ToolId    ToolID       `json:"toolId"`
 	CheckedAt int64        `json:"checkedAt"`
 	Updates   []PackUpdate `json:"updates"`
+}
+
+type LogEntry struct {
+	Time    time.Time  `json:"time"`
+	Level   slog.Level `json:"level"`
+	Source  string     `json:"source"`
+	Message string     `json:"message"`
 }
 
 type Pack struct {
@@ -101,7 +113,7 @@ type ManifestEntry struct {
 
 type Submission struct {
 	Provider       string `db:"provider" json:"provider"`
-	SubmissionType string `db:"submission_type" json:"submissionType"`
+	SubmissionType string `db:"submission_type" json:"`
 	SubmissionID   string `db:"submission_id" json:"submissionId"`
 	Slug           string `db:"slug" json:"slug"`
 	Name           string `db:"name" json:"name"`

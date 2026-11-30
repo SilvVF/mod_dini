@@ -15,6 +15,7 @@ declare module "@wailsio/runtime" {
             "group-removed": number;
             "group-update": main$0.Preset;
             "ini-file-updated": string;
+            "log": main$0.LogEntry;
             "mod-download-progress": main$0.DataProgress;
             "mod-removed": string;
             "mod-update": main$0.ModSaved;

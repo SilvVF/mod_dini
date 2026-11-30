@@ -99,7 +99,7 @@
   let installTarget = $state<Submission | undefined>();
   let dialogOpen = $state(false);
 
-  const filesQuery = createQuery(() =>
+  const modPage = createQuery(() =>
     submissionPageQuery(
       installTarget?.provider,
       installTarget?.submissionId ?? undefined,
@@ -115,16 +115,19 @@
   const installToolId = $derived.by(() => {
     if (installLocalMod) {
       return installLocalMod.toolId;
+    } else if (modPage.data?.resolvedToolId) {
+      return modPage.data?.resolvedToolId;
     } else if (provider && category) {
       return toolFromCategory(provider, category);
     }
+    return undefined;
   });
 
   const installPackages = $derived(
-    installTarget && filesQuery.data
+    installTarget && modPage.data
       ? buildPackageViews(
-          installTarget,
-          filesQuery.data.submissionFiles ?? [],
+          modPage.data.submission,
+          modPage.data.submissionFiles ?? [],
           installLocalMod,
         )
       : [],
@@ -136,12 +139,12 @@
   }
 
   function handleConfirmDownload(packs: PackageView[]) {
-    if (!installTarget || !filesQuery.data) return;
+    if (!modPage.data) return;
     if (!installToolId && !toolOverride) return;
     saved.add(
       installToolId ?? toolOverride!,
-      installTarget,
-      filesQuery.data.submissionFiles ?? [],
+      modPage.data.submission,
+      modPage.data.submissionFiles ?? [],
       packs.map((p) => p.pack),
     );
     dialogOpen = false;
@@ -283,10 +286,10 @@
           {#if hidden > 0}
             {hidden.toLocaleString()} hidden
           {/if}
-          {#if installTarget && filesQuery.isFetching}
+          {#if installTarget && modPage.isFetching}
             · Loading files…
-          {:else if installTarget && filesQuery.isError}
-            · <button class="underline" onclick={() => filesQuery.refetch()}>
+          {:else if installTarget && modPage.isError}
+            · <button class="underline" onclick={() => modPage.refetch()}>
               Couldn't load files, retry
             </button>
           {/if}
@@ -457,7 +460,7 @@
   </div>
 </div>
 
-{#if filesQuery.data}
+{#if modPage.data}
   <FileSelectDialog
     bind:open={dialogOpen}
     packageView={installPackages}

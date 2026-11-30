@@ -7,6 +7,9 @@ import * as mod3d$0 from "./mod3d/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as json$0 from "../encoding/json/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as slog$0 from "../log/slog/models.js";
 
 /**
  * Action is an extra button shown on a row (e.g. "Customize..." next to Theme).
@@ -137,6 +140,13 @@ export interface ListParams {
     "query": string;
     "sort": string;
     "page": number;
+}
+
+export interface LogEntry {
+    "time": string;
+    "level": slog$0.Level;
+    "source": string;
+    "message": string;
 }
 
 export interface ManifestEntry {
@@ -443,7 +453,7 @@ export interface Subfolder {
 
 export interface Submission {
     "provider": string;
-    "submissionType": string;
+    "SubmissionType": string;
     "submissionId": string;
     "slug": string;
     "name": string;

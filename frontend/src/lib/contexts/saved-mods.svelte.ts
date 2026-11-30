@@ -13,7 +13,8 @@ import {
   type SubmissionFile,
 } from "../bindings/changeme";
 import { compact } from "#lib/ts-ext.ts";
-import { appState } from "#lib/state/app.svelte.ts";
+import { displayError } from "#lib/state/log-store.svelte.ts";
+
 
 export interface SavedMods {
   mods: Record<string, ModSaved>;
@@ -45,6 +46,10 @@ export interface SavedMods {
 
 const SAVED_MODS_KEY = Symbol("savedMods");
 
+function run(call: Promise<unknown>, context: string) {
+  call.catch((e) => displayError(e, context));
+}
+
 function createPresetRecord(data: Preset[]) {
   const presets: { [key: string]: Preset } = {};
   for (const item of data) {
@@ -62,15 +67,13 @@ export function setSavedModsContext(
     presets: createPresetRecord(initialPresets()),
     dlProgress: {},
     add(toolId, sub, files, packs) {
-      ModService.Save(toolId, sub, files, packs).catch((e) => {
-        console.log(e);
-      });
+      run(ModService.Save(toolId, sub, files, packs), "Couldn't save mod");
     },
     remove(modID) {
-      ModService.Remove(modID, true);
+      run(ModService.Remove(modID, true), "Couldn't remove mod");
     },
     updateInfo(modId, info) {
-      ModService.UpdateInfo(modId, info);
+      run(ModService.UpdateInfo(modId, info), "Couldn't update mod info");
     },
     toggleAllPkgs(id) {
       const mod = this.mods[id];
@@ -86,9 +89,7 @@ export function setSavedModsContext(
       }
     },
     setAsEnabledPkgs(id, ids) {
-      ModService.EnablePacks(id, ids).catch((e) => {
-        console.log(e);
-      });
+      run(ModService.EnablePacks(id, ids), "Couldn't enable packs");
     },
     enablePkg(modId, id) {
       const mod = this.mods[modId];
@@ -107,19 +108,25 @@ export function setSavedModsContext(
       this.setAsEnabledPkgs(mod.id, Array.from(enabled));
     },
     removePreset(presetId: number) {
-      ModService.RemovePreset(presetId);
+      run(ModService.RemovePreset(presetId), "Couldn't remove preset");
     },
     removeFromPreset(presetId: number, modId: string) {
       const preset = this.presets[presetId];
       if (!preset) return;
 
       const updated = preset.mods?.filter((item) => item.modId !== modId) ?? [];
-      ModService.UpdatePreset(presetId, preset.name, updated);
+      run(
+        ModService.UpdatePreset(presetId, preset.name, updated),
+        "Couldn't update preset",
+      );
     },
     renamePreset(presetId: number, name: string) {
       const preset = this.presets[presetId];
       if (!preset) return;
-      ModService.UpdatePreset(preset.id, name, preset.mods);
+      run(
+        ModService.UpdatePreset(preset.id, name, preset.mods),
+        "Couldn't rename preset",
+      );
     },
     createPreset(name: string, toolId: string, modIds?: string[]): void {
       const selectedIds = modIds ? new Set(modIds) : undefined;
@@ -142,14 +149,20 @@ export function setSavedModsContext(
             .map((p) => p.id) ?? [],
       }));
 
-      ModService.CreatePreset(toolId, name, presetItems);
+      run(
+        ModService.CreatePreset(toolId, name, presetItems),
+        "Couldn't create preset",
+      );
     },
     createPresetFromItems(name: string, toolId: string, items: PresetItem[]) {
       const valid = items.filter(
         (item) => this.mods[item.modId]?.toolId === toolId,
       );
       if (valid.length === 0) return;
-      ModService.CreatePreset(toolId, name, valid);
+      run(
+        ModService.CreatePreset(toolId, name, valid),
+        "Couldn't create preset",
+      );
     },
     createPresetFromActivePacks(name: string, toolId: string) {
       const enabled = Object.values(this.mods)
@@ -168,10 +181,13 @@ export function setSavedModsContext(
         });
       }
 
-      ModService.CreatePreset(toolId, name, presetItems);
+      run(
+        ModService.CreatePreset(toolId, name, presetItems),
+        "Couldn't create preset",
+      );
     },
     enablePreset(presetId: number) {
-      ModService.EnablePreset(presetId).catch(console.log);
+      run(ModService.EnablePreset(presetId), "Couldn't enable preset");
     },
   });
 

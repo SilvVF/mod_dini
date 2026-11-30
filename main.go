@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -36,9 +37,19 @@ func init() {
 	application.RegisterEvent[string](EventModUpdateDeleted)
 	application.RegisterEvent[any](EventUpdatesCheckFinished)
 	application.RegisterEvent[any](EventUpdatesCheckStarted)
+	application.RegisterEvent[LogEntry]("log")
 }
 
 func main() {
+
+	sink := NewLogSink(os.Stderr)
+	log.SetFlags(0)
+
+	logger := slog.New(teeHandler{
+		next: slog.NewTextHandler(os.Stderr, nil),
+		sink: sink,
+	})
+	slog.SetDefault(logger)
 
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -64,6 +75,10 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+	})
+
+	sink.SetEmitter(func(e LogEntry) {
+		app.Event.Emit("log", e)
 	})
 
 	app.RegisterService(application.NewService(NewModService(app, db)))

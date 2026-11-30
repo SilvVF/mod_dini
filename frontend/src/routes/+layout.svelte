@@ -11,6 +11,7 @@
     Play,
     Settings,
     SunIcon,
+    Terminal,
     TriangleAlert,
   } from "@lucide/svelte";
   import { createQuery, QueryClientProvider } from "@tanstack/svelte-query";
@@ -51,6 +52,8 @@
     AvatarFallback,
     AvatarImage,
   } from "#lib/components/ui/avatar/index.ts";
+  import { logStore } from "#lib/state/log-store.svelte.ts";
+  import TerminalPanel from "#lib/components/dini/TerminalPanel.svelte";
 
   let { children, data }: LayoutProps = $props();
 
@@ -295,6 +298,20 @@
           <Keyboard class="size-4" />
           <span class="sr-only">Keybinds</span>
         </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="relative"
+          onclick={() => logStore.toggle()}
+        >
+          <Terminal class="size-4" />
+          {#if logStore.unreadErrors > 0}
+            <span
+              class="bg-destructive absolute top-1.5 right-1.5 size-2 rounded-full"
+            ></span>
+          {/if}
+          <span class="sr-only">Toggle logs</span>
+        </Button>
       </div>
 
       {#if loading}
@@ -310,6 +327,10 @@
     <main class="min-h-0 overflow-clip">
       {@render children()}
     </main>
+
+    {#if !isKeybindsRoute}
+      <TerminalPanel />
+    {/if}
 
     <Dialog.Root
       open={!!page.state.settings}

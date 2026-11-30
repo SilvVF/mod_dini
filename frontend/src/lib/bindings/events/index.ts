@@ -24,6 +24,11 @@ export const GroupUpdate = "group-update";
 export const IniFileUpdated = "ini-file-updated";
 
 /**
+ * Name of the custom event "log".
+ */
+export const Log = "log";
+
+/**
  * Name of the custom event "mod-download-progress".
  */
 export const ModDownloadProgress = "mod-download-progress";

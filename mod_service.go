@@ -752,13 +752,17 @@ func (ms *ModService) Save(toolId ToolID, sub Submission, files []SubmissionFile
 		})
 	}
 
-	meta, ok := ms.resolveModMeta(sub.Provider, sub.Category)
+	meta, ok := ms.resolveModMeta(&mod.ToolId, sub.Provider, sub.Category)
 	if ok {
 		mod.ToolId = meta.ToolID
 		mod.CharacterId = meta.CharacterID
 		mod.CharacterSource = "category"
 		mod.Submission.Hero = &meta.CharacterID
+	} else if sub.Hero != nil && *sub.Hero != "" {
+		meta, ok = ms.resolveModMeta(&mod.ToolId, "local", *sub.Hero)
 	}
+
+	log.Printf("[mod] saving mod=%s subProvider=%s subCat=%s subHero=%v packs=%d metaOk=%v meta=%v", mod.ID, sub.Provider, sub.Category, sub.Hero, len(mod.Packs), ok, meta)
 
 	data, err := json.Marshal(mod)
 	if err != nil {
@@ -782,31 +786,48 @@ type ModMeta struct {
 	CharacterID string
 }
 
-func (ms *ModService) resolveModMeta(providerID, category string) (ModMeta, bool) {
+func (ms *ModService) resolveModMeta(toolId *string, providerID, category string) (ModMeta, bool) {
 	if category == "" {
 		return ModMeta{}, false
 	}
 
-	cfg, err := ms.FolderConfig()
+	rootFolders, err := ms.FolderConfig()
 	if err != nil {
 		log.Printf("resolveModMeta: %v", err)
 		return ModMeta{}, false
 	}
 
-	for _, root := range cfg {
-		chars := root.Characters.Characters
-		for _, id := range slices.Sorted(maps.Keys(chars)) {
-			if chars[id].Sources[providerID] == category {
-				return ModMeta{
-					ToolID:      root.ID,
-					CharacterID: id,
-				}, true
-			}
+	// A specific tool was requested: only search that root.
+	if toolId != nil && *toolId != "" {
+		root, ok := rootFolders[*toolId]
+		if !ok {
+			log.Printf("resolveModMeta: root folder does not exist for toolId=%s", *toolId)
+			return ModMeta{}, false
+		}
+		return findCharacterInRoot(*toolId, root, providerID, category)
+	}
+
+	// No tool specified: search every root.
+	for id, root := range rootFolders {
+		if meta, ok := findCharacterInRoot(id, root, providerID, category); ok {
+			return meta, true
+		}
+	}
+
+	return ModMeta{}, false
+}
+
+func findCharacterInRoot(toolId string, root RootFolder, providerID, category string) (ModMeta, bool) {
+	for fid, folder := range root.Characters.Characters {
+		if folder.Sources[providerID] == category || folder.Sources["local"] == category {
+			return ModMeta{
+				ToolID:      toolId,
+				CharacterID: fid,
+			}, true
 		}
 	}
 	return ModMeta{}, false
 }
-
 func (ms *ModService) Page(providerId, pageId string) (SubmissionPage, error) {
 	prov, err := ms.providers.Get(providerId)
 	if err != nil {
@@ -818,7 +839,7 @@ func (ms *ModService) Page(providerId, pageId string) (SubmissionPage, error) {
 		return p, err
 	}
 
-	if meta, ok := ms.resolveModMeta(providerId, p.Submission.Category); ok {
+	if meta, ok := ms.resolveModMeta(nil, providerId, p.Submission.Category); ok {
 		p.ResolvedToolId = &meta.ToolID
 		p.Submission.Hero = &meta.CharacterID
 	}
