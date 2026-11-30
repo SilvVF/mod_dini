@@ -1,7 +1,6 @@
 import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { appState, tools } from "./app.svelte";
 
 export type ModFilter = "all" | "enabled" | "disabled";
 export type SidebarTab = "all" | "with-mods";
@@ -62,11 +61,11 @@ export class PageFilters {
   }
 
   reset(toolId: string) {
-    const last = this.#lastTool()
+    const last = this.#lastTool();
     if (last && toolId != last) {
       this.selectedItemId = undefined;
     }
-    localStorage.setItem("last-filter-tool", toolId)
+    localStorage.setItem("last-filter-tool", toolId);
   }
 
   #writeUrl(qs: string) {

@@ -79,18 +79,13 @@
   setSettingsContext(() => data.settings);
   setProcessContext();
 
-  const settings = getSettingsContext();
   const processState = getProcessContext();
 
-  $effect(() => {
-    appState.activeTool = settings.get("tool.active")?.value;
-  });
+  const toolId = $derived(appState.activeTool);
 
-  const activeToolConfig = $derived(
-    tools.find((t) => t.id === appState.activeTool)!,
-  );
+  const activeToolConfig = $derived(tools.find((t) => t.id === toolId)!);
   const category = $derived(page.state.settings?.category);
-  const isKeybindsRoute = $derived(page.route.id === "/keybinds");
+  const isKeybindsRoute = $derived(page.route.id === "/keybinds/[tool]");
 
   let loading = $state(false);
   let progress = $state(0);
@@ -137,8 +132,8 @@
     return ModService.PreviewPack(modId, packId);
   }
 
-  function handleOpenKeybinds() {
-    ModService.OpenKeybindsWindow();
+  function handleOpenKeybinds(toolId: string) {
+    ModService.OpenKeybindsWindow(toolId);
   }
 
   function handleLaunchTool(toolId: string) {
@@ -146,8 +141,7 @@
   }
 
   function handleOpenProvider(toolId: string, provider: string) {
-    setActiveTool(toolId);
-    const route = getRouteForProvider(provider);
+    const route = getRouteForProvider(toolId, provider);
     if (route) {
       goto(route);
     }
@@ -187,7 +181,7 @@
 
       <nav class="flex items-center gap-1">
         {#each tools as tool (tool.id)}
-          {@const active = appState.activeTool === tool.id}
+          {@const active = toolId === tool.id}
           {@const running = processState.running(tool.process)}
           <ContextMenu.Root>
             <ContextMenu.Trigger>
@@ -233,6 +227,10 @@
                 <Play class="size-4" />
                 Launch game
               </ContextMenu.Item>
+              <ContextMenu.Item onSelect={() => handleOpenKeybinds(tool.id)}>
+                <Keyboard class="size-4" />
+                Keybinds
+              </ContextMenu.Item>
               {#each tool.providers as provider (provider)}
                 <ContextMenu.Item
                   class="gap-2.5"
@@ -260,7 +258,7 @@
               variant="secondary"
               size="sm"
               class="gap-2"
-              href={getRouteForProvider(provider)}
+              href={getRouteForProvider(activeToolConfig.id, provider)}
             >
               <Avatar class="size-5">
                 <AvatarImage src={providerIcon(provider)} alt="" />
@@ -294,7 +292,11 @@
           <Settings class="size-4" />
           <span class="sr-only">Settings</span>
         </Button>
-        <Button variant="ghost" size="icon" onclick={handleOpenKeybinds}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onclick={() => handleOpenKeybinds(toolId)}
+        >
           <Keyboard class="size-4" />
           <span class="sr-only">Keybinds</span>
         </Button>

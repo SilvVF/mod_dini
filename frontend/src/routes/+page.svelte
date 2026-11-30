@@ -58,8 +58,7 @@
   const f = new PageFilters();
 
   $effect(() => {
-    appState.activeTool;
-    f.reset(appState.activeTool);
+    f.reset(toolId);
   });
 
   // Columns follow the pane width (it is resizable), not the window width.

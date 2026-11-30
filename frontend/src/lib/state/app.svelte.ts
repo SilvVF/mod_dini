@@ -1,14 +1,8 @@
-import { Events } from "@wailsio/runtime";
-import { ModService, ToolID } from "../bindings/changeme";
+import { ToolID } from "../bindings/changeme";
 import { goto } from "$app/navigation";
 import huihuiIcon from "#lib/assets/huihui168.ico";
 import gamebananaIcon from "#lib/assets/gamebananaIcon.png";
-
-export const appState = $state({
-  activeTool: "zzmi",
-});
-
-const validIds = ["zzmi", "wwmi", "srmi", "gimi"];
+import { page } from "$app/state";
 
 export const tools = [
   {
@@ -37,13 +31,6 @@ export const tools = [
   },
 ];
 
-export function setActiveTool(toolId: string) {
-  if (validIds.includes(toolId)) {
-    appState.activeTool = toolId;
-    ModService.SetActiveTool(toolId);
-  }
-}
-
 export function providerIcon(provider: string): string {
   switch (provider) {
     case "huihui":
@@ -68,14 +55,40 @@ export function toolName(toolId: string): string {
   return "";
 }
 
-export function getRouteForProvider(provider: string): string | undefined {
-  const conf = tools.find((t) => t.id === appState.activeTool)!;
+const KEY = "activeTool";
+const stored = localStorage.getItem(KEY);
+
+export function isValidTool(
+  toolId: string | null | undefined,
+): toolId is ToolID {
+  return tools.some((t) => t.id === toolId);
+}
+
+export const appState = $state<{ activeTool: ToolID }>({
+  activeTool: isValidTool(stored) ? stored : "zzmi",
+});
+
+export function setActiveTool(toolId: string) {
+  if (isValidTool(toolId)) appState.activeTool = toolId;
+}
+
+$effect.root(() => {
+  $effect(() => {
+    localStorage.setItem(KEY, appState.activeTool);
+  });
+});
+
+export function getRouteForProvider(
+  toolId: string,
+  provider: string,
+): string | undefined {
+  const conf = tools.find((t) => t.id === toolId)!;
   if (conf.providers.some((p) => p === provider)) {
     switch (provider) {
       case "huihui":
-        return `/source/huihui/${currentHuiHuiCategory()}`;
+        return `/source/huihui/${HUIHUI_CATEGORY[toolId]}`;
       case "gamebanana":
-        return `/source/gamebanana/${currentGamebannaCategory()}`;
+        return `/source/gamebanana/${GAMEBANANA_CATEGORY[toolId]}`;
     }
   }
 

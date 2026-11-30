@@ -311,7 +311,7 @@ func (ms *ModService) OpenWindow(path string) {
 	)
 }
 
-func (ms *ModService) OpenKeybindsWindow() {
+func (ms *ModService) OpenKeybindsWindow(toolId ToolID) {
 
 	if ms.keybindsWindow != nil {
 		ms.keybindsWindow.Close()
@@ -323,7 +323,7 @@ func (ms *ModService) OpenKeybindsWindow() {
 		Height:        600,
 		DisableResize: true,
 		AlwaysOnTop:   true,
-		URL:           "/keybinds",
+		URL:           "/keybinds/" + toolId,
 		Windows:       application.WindowsWindow{},
 	})
 }

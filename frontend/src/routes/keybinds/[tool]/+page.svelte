@@ -2,15 +2,16 @@
   import { StorageState } from "#lib/bindings/changeme/models.ts";
   import Keybinds from "#lib/components/dini/Keybinds.svelte";
   import { getSavedModsContext } from "#lib/contexts/saved-mods.svelte.ts";
-  import { appState } from "#lib/state/app.svelte.ts";
   import { compact } from "#lib/ts-ext.ts";
+  import { page } from "$app/state";
   import type { PageProps } from "./$types";
   let { data }: PageProps = $props();
 
   let saved = getSavedModsContext();
+  const toolId = $derived(page.params.tool ?? "zzmi");
 
   const characters = $derived(
-    compact(data.rootFolder[appState.activeTool].characters.characters ?? {}),
+    compact(data.rootFolder[toolId].characters.characters ?? {}),
   );
   const localCharacterNames = $derived.by(() => {
     const nameMap: { [key: string]: string } = {};
@@ -27,7 +28,7 @@
   const presetsForEnabledMods = $derived.by(() => {
     const enabledMods = Object.values(saved.mods).filter(
       (mod) =>
-        mod.toolId === appState.activeTool &&
+        mod.toolId === toolId &&
         mod.packages?.some((p) => p.storage === StorageState.StorageActive),
     );
 
@@ -42,5 +43,5 @@
 </script>
 
 <div>
-  <Keybinds data={presetsForEnabledMods} toolId={appState.activeTool} />
+  <Keybinds data={presetsForEnabledMods} {toolId} />
 </div>

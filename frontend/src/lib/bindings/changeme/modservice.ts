@@ -89,8 +89,8 @@ export function OnSettingAction(key: string, action: string): $CancellablePromis
     return $Call.ByID(1334715178, key, action);
 }
 
-export function OpenKeybindsWindow(): $CancellablePromise<void> {
-    return $Call.ByID(1088636220);
+export function OpenKeybindsWindow(toolId: $models.ToolID): $CancellablePromise<void> {
+    return $Call.ByID(1088636220, toolId);
 }
 
 export function OpenModFolder(modId: string): $CancellablePromise<void> {
