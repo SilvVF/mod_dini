@@ -55,7 +55,6 @@
   const saved = getSavedModsContext();
   const updates = getModUpdatesContext();
 
-  // URL-synced filters: modFilter, modSearch, sidebarTab, sidebarSearch, selectedItemId
   const f = new PageFilters();
 
   $effect(() => {
