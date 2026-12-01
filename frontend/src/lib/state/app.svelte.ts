@@ -13,7 +13,7 @@ export const tools = [
   },
   {
     id: "wwmi",
-    process: "",
+    process: "client-win64-shipping.exe",
     src: "https://images.gamebanana.com/img/ico/games/686bf76048ba2.png",
     providers: ["gamebanana", "huihui"],
   },

@@ -1,4 +1,3 @@
-import { untrack } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 
@@ -32,7 +31,8 @@ export class PageFilters {
     this.selectedItemId = params.get("item") ?? undefined;
 
     $effect(() => {
-      this.#writeUrl(this.queryString);
+      const qs = this.queryString;
+      this.#writeUrl(qs);
     });
   }
 
@@ -69,12 +69,23 @@ export class PageFilters {
   }
 
   #writeUrl(qs: string) {
-    untrack(() => {
-      const current = page.url.search.replace(/^\?/, "");
-      if (current === qs) return;
-      goto(qs ? `${page.url.pathname}?${qs}` : page.url.pathname, {
-        replaceState: true,
-      });
+    // window.location is untracked and always reflects the address bar.
+    const current = window.location.search.replace(/^\?/, "");
+    if (current === qs) return;
+
+    const url = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+
+    // shallow: true updates the URL without running load functions,
+    // replace: true swaps the current history entry instead of pushing one.
+    // Passing page.state keeps any other shallow state intact (your original
+    // `state: {}` would have wiped it).
+    goto(url, {
+      shallow: true,
+      replace: true,
+      state: page.state,
+      reset: false,
     });
   }
 }

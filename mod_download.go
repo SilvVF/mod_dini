@@ -174,6 +174,11 @@ func (ms *ModService) downloadPackage(
 		return fmt.Errorf("extract: %w", err)
 	}
 
+	log.Printf("[mod] running hsr fix mod=%s pkg=%s", mod.ID, pkg.ID)
+	if err := runFix(mod.ToolId, "--folder", dst); err != nil {
+		log.Println(err)
+	}
+
 	hash, size, err := dirMD5(dst)
 	if err != nil {
 		return err
@@ -192,7 +197,6 @@ func (ms *ModService) downloadPackage(
 		}
 		return nil
 	})
-
 	// update the characters hashes for autodetection
 	// todo: maybe dont do this on every pack?
 	if mod.CharacterId == "" {

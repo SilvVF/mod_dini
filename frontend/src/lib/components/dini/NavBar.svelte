@@ -17,17 +17,65 @@
   type PathLike = { pathname: string; search: string; hash: string };
   const pathOf = (u: PathLike) => u.pathname + u.search + u.hash;
 
-  const current = $derived(pathOf(page.url));
+  // Source of truth is the real address bar, not page.url (which ignores
+  // shallow updates).
+  let windowLocation = pathOf(window.location)
+  let current = $state(windowLocation);
 
-  let stack = $state<string[]>([]);
-  let index = $state(-1);
+  let stack = $state<string[]>([windowLocation]);
+  let index = $state(0);
 
+  // Called whenever history.pushState / replaceState runs (including
+  // SvelteKit's shallow goto).
+  function onHistoryWrite(kind: "push" | "replace") {
+    const url = pathOf(window.location);
+    current = url;
+
+    if (kind === "push") {
+      if (stack[index] !== url) {
+        stack = [...stack.slice(0, index + 1), url];
+        index = stack.length - 1;
+      }
+    } else if (stack[index] !== url) {
+      stack = stack.map((s, i) => (i === index ? url : s));
+    }
+  }
+
+  $effect(() => {
+    const origPush = history.pushState;
+    const origReplace = history.replaceState;
+
+    history.pushState = function (...args) {
+      const result = origPush.apply(this, args);
+      onHistoryWrite("push");
+      return result;
+    };
+    history.replaceState = function (...args) {
+      const result = origReplace.apply(this, args);
+      onHistoryWrite("replace");
+      return result;
+    };
+
+    const onPop = () => {
+      current = pathOf(window.location);
+    };
+    window.addEventListener("popstate", onPop);
+
+    return () => {
+      history.pushState = origPush;
+      history.replaceState = origReplace;
+      window.removeEventListener("popstate", onPop);
+    };
+  });
+
+  // Still needed for back/forward and full navigations.
   afterNavigate(({ type, to }) => {
-    const url = pathOf(to?.url ?? page.url);
+    const url = pathOf(to?.url ?? window.location);
+    current = url;
 
     if (type === "popstate" && stack.length) {
       index = Math.min(Math.max(index, 0), stack.length - 1);
-    } else if (type === "enter" || index < 0) {
+    } else if (type === "enter") {
       stack = [url];
       index = 0;
     } else if (stack[index] !== url) {

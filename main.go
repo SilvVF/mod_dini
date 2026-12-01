@@ -41,7 +41,6 @@ func init() {
 }
 
 func main() {
-
 	sink := NewLogSink(os.Stderr)
 	log.SetFlags(0)
 

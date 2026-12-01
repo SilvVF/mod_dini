@@ -76,7 +76,12 @@
     setParams({ q: value });
   }
 
-  const subcategories = $derived(page.data.subcategories);
+  const subcategories = $derived(
+    page.data.subcategories.toSorted((a, b) => a.name.localeCompare(b.name)),
+  );
+  const selectedSubcat = $derived(
+    subcategories?.find((s) => s?.category === subcategory),
+  );
 
   let container = $state<HTMLDivElement>();
   let containerWidth = $state(0);
@@ -331,7 +336,18 @@
           onValueChange={(v) => setParams({ sub: v })}
         >
           <Select.Trigger class="w-full md:w-50">
-            <Select.Value placeholder="All characters" />
+            <Select.Item placeholder="all characters" value={subcategory}>
+              {#if selectedSubcat}
+                <img
+                  src={selectedSubcat.iconUrl}
+                  alt=""
+                  class="size-5 rounded-full object-cover"
+                />
+                {selectedSubcat.name}
+              {:else}
+                All characeters
+              {/if}
+            </Select.Item>
           </Select.Trigger>
           <Select.Content>
             <Select.Item value="all">All characters</Select.Item>

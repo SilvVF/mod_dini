@@ -165,13 +165,9 @@ func (w *ProcessWatcher) Check(watched map[string]bool, previous map[int32]strin
 		}
 
 		name = strings.ToLower(name)
+		isWuwa := name == strings.ToLower("Client-Win64-Shipping.exe") && isGenericGameWutheringWaves(p)
 
-		if !watched[name] {
-			continue
-		}
-
-		if name == "client-win64-shipping.exe" &&
-			!isGenericUnityGameWutheringWaves(p) {
+		if !isWuwa && !watched[name] {
 			continue
 		}
 
@@ -199,8 +195,9 @@ func (w *ProcessWatcher) Check(watched map[string]bool, previous map[int32]strin
 	return current
 }
 
-func isGenericUnityGameWutheringWaves(p *process.Process) bool {
+func isGenericGameWutheringWaves(p *process.Process) bool {
 	exe, err := p.Exe()
+
 	if err != nil {
 		return false
 	}

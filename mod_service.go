@@ -59,7 +59,7 @@ func NewModService(app *application.App, db *bolt.DB) *ModService {
 			"gamebanana": NewGameBanana(&GbApi{}),
 			"huihui":     &HuiHuiProvider{},
 		},
-		pw: NewProcessWatcher(time.Second),
+		pw: NewProcessWatcher(time.Second * 2),
 	}
 
 	ms.ks = &KeybindStore{
@@ -316,14 +316,21 @@ func (ms *ModService) OpenKeybindsWindow(toolId ToolID) {
 	if ms.keybindsWindow != nil {
 		ms.keybindsWindow.Close()
 	}
+	u := url.URL{
+		Path: "/",
+	}
+
+	q := u.Query()
+	q.Set("route", fmt.Sprintf("/keybinds/%s", toolId))
+	u.RawQuery = q.Encode()
 
 	ms.keybindsWindow = ms.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:          "keybinds-window",
-		Width:         420,
-		Height:        600,
+		Width:         460,
+		Height:        680,
 		DisableResize: true,
 		AlwaysOnTop:   true,
-		URL:           "/keybinds/" + toolId,
+		URL:           u.String(),
 		Windows:       application.WindowsWindow{},
 	})
 }
