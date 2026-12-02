@@ -15,8 +15,6 @@ const (
 	NSFWImagePref SettingsKey = "show.nsfw.images"
 )
 
-type SettingsKey string
-
 func (ms *ModService) Settings() ([]Setting, error) {
 	return ms.settings.All()
 }

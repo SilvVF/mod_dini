@@ -21,6 +21,7 @@
     Box,
     CircleArrowUp,
     Ellipsis,
+    Layers,
     ListMinus,
     ListPlus,
     LoaderCircle,
@@ -58,7 +59,7 @@
     onClick: () => void;
     onDelete?: (item: GroupedCharacter) => void;
     onToggle?: (item: GroupedCharacter, enabled: boolean) => void;
-    onRetry?: (item: GroupedCharacter) => void;
+    onRetry?: (item: GroupedCharacter, pack?: Pack) => void;
     conflict?: boolean;
   }
 
@@ -84,10 +85,50 @@
     p.storage !== StorageState.StorageNone &&
     !isBusy(p);
 
+  type PackStatus = "error" | "installing" | "restoring" | "ready";
+
+  function packStatus(p: Pack): PackStatus {
+    if (p.state === InstallState.InstallErr) return "error";
+    if (INSTALLING.includes(p.state)) return "installing";
+    if (isBusy(p)) return "restoring";
+    return "ready";
+  }
+
+  function packStatusLabel(p: Pack): string {
+    switch (packStatus(p)) {
+      case "error":
+        return "Install failed";
+      case "installing":
+        if (p.state === InstallState.InstallDownloading) return "Downloading…";
+        if (p.state === InstallState.InstallExtracting) return "Extracting…";
+        return "Queued";
+      case "restoring":
+        return p.storage === StorageState.StorageCompressing
+          ? "Compressing…"
+          : "Restoring…";
+      case "ready":
+        if (isActive(p)) return "On";
+        return p.storage === StorageState.StorageCold ? "Archived" : "Off";
+    }
+  }
+
+  function packDotClass(s: PackStatus, storage: StorageState) {
+    if (s === "error") return "bg-destructive";
+    if (s === "installing") return "bg-primary animate-pulse";
+    if (s === "restoring") return "bg-primary animate-pulse";
+
+    if (storage === StorageState.StorageActive) return "bg-emerald-500";
+    if (storage === StorageState.StorageCold) return "bg-sky-500";
+
+    return "bg-muted-foreground/40";
+  }
+
   const submission = $derived(item.local.submission);
   const packs = $derived(item.local.packages ?? []);
 
   const packLabel = (p: Pack) => p.name || `Pack ${packs.indexOf(p) + 1}`;
+
+  const packStatuses = $derived(packs.map(packStatus));
 
   const activeCount = $derived(packs.filter(isActive).length);
   const enabled = $derived(activeCount > 0);
@@ -100,18 +141,38 @@
   );
   const previewable = $derived(packs.filter(canPreview));
 
-  const status = $derived.by<"error" | "installing" | "restoring" | "ready">(
-    () => {
-      if (packs.some((p) => p.state === InstallState.InstallErr))
-        return "error";
-      if (packs.some((p) => INSTALLING.includes(p.state))) return "installing";
-      if (packs.some(isBusy)) return "restoring";
-      return "ready";
-    },
-  );
+  // Worst-case status across all packs.
+  const status = $derived.by<PackStatus>(() => {
+    if (packStatuses.includes("error")) return "error";
+    if (packStatuses.includes("installing")) return "installing";
+    if (packStatuses.includes("restoring")) return "restoring";
+    return "ready";
+  });
   const ready = $derived(status === "ready");
   const busy = $derived(status === "installing" || status === "restoring");
   const dimmed = $derived(ready && !enabled);
+
+  // Packs are not all in the same state (e.g. 1 failed, 2 ready).
+  const mixed = $derived(
+    packs.length > 1 && packStatuses.some((s) => s !== packStatuses[0]),
+  );
+  // Full-thumbnail overlay only when every pack is in the same non-ready state.
+  const blocking = $derived(status !== "ready" && !mixed);
+
+  const SUMMARY_LABELS: [PackStatus, string][] = [
+    ["error", "failed"],
+    ["installing", "installing"],
+    ["restoring", "restoring"],
+  ];
+
+  const summary = $derived.by(() => {
+    const counts = Object.groupBy(packStatuses, (s) => s);
+
+    return SUMMARY_LABELS.flatMap(([status, label]) => {
+      const count = counts[status]?.length ?? 0;
+      return count > 0 ? [`${count} ${label}`] : [];
+    }).join(" · ");
+  });
 
   const busyLabel = $derived.by(() => {
     const hasState = (s: InstallState) => packs.some((p) => p.state === s);
@@ -135,6 +196,7 @@
     `/mod/${submission?.provider}/${submission?.submissionId}`,
   );
 
+  const saved = getSavedModsContext();
   const update = $derived(updates.updates[item.local.id] ?? undefined);
   const updateCount = $derived(update?.updates?.length ?? 0);
   const hasUpdate = $derived(updateCount > 0);
@@ -159,7 +221,7 @@
     menuOpen = false;
   }
 
-  const addTo = new AddToPresetState(getSavedModsContext(), () => item.local);
+  const addTo = new AddToPresetState(saved, () => item.local);
 
   function addToPreset(preset: Preset) {
     menuOpen = false;
@@ -170,8 +232,11 @@
     menuOpen = false;
     addTo.remove(preset);
   }
-
   const stop = (e: Event) => e.stopPropagation();
+
+  function handleForceCold() {
+    saved.compressMod(item.local.id);
+  }
 
   const menuItem = "gap-2.5 py-2";
   const menuIcon = "text-muted-foreground size-4";
@@ -193,8 +258,8 @@
         loading="lazy"
         class={cn(
           "size-full object-cover transition duration-300 group-hover:scale-[1.02]",
-          busy && "opacity-60",
-          status === "error" && "opacity-40 grayscale",
+          blocking && status !== "error" && "opacity-60",
+          blocking && status === "error" && "opacity-40 grayscale",
           dimmed && "grayscale",
         )}
       />
@@ -202,7 +267,7 @@
       <Skeleton class="size-full rounded-none" />
     {/if}
 
-    {#if busy || status === "error"}
+    {#if blocking}
       <div
         class={cn(
           "absolute inset-0 flex flex-col items-center justify-center gap-2",
@@ -225,10 +290,25 @@
       </div>
     {/if}
 
-    {#if busy}
+    {#if blocking && busy}
       <div
         class="bg-primary/70 absolute inset-x-0 bottom-0 h-1 animate-pulse"
       ></div>
+    {/if}
+
+    {#if mixed}
+      <div
+        class="bg-background/85 absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-2 py-1 text-xs backdrop-blur-sm"
+      >
+        {#if status === "error"}
+          <TriangleAlert class="text-destructive size-3.5 shrink-0" />
+        {:else if status === "restoring"}
+          <ArchiveRestore class="text-primary size-3.5 shrink-0" />
+        {:else}
+          <LoaderCircle class="text-primary size-3.5 shrink-0 animate-spin" />
+        {/if}
+        <span class="truncate">{summary}</span>
+      </div>
     {/if}
 
     {#if conflict && enabled && ready}
@@ -263,7 +343,19 @@
     {/if}
 
     {#if packs.length > 1}
-      <Badge variant="secondary" class="absolute bottom-3 left-2">
+      <Badge
+        variant="secondary"
+        class={cn("absolute left-2 gap-1.5", mixed ? "bottom-9" : "bottom-3")}
+      >
+        {#each packs as pack, i (pack.id)}
+          <span
+            title="{packLabel(pack)}: {packStatusLabel(pack)}"
+            class={cn(
+              "size-2 rounded-full",
+              packDotClass(packStatuses[i], pack.storage),
+            )}
+          ></span>
+        {/each}
         {packs.length} packs
       </Badge>
     {/if}
@@ -330,12 +422,63 @@
                 onSelect={() => onRetry?.(item)}
               >
                 <RotateCcw class={menuIcon} />
-                Retry install
+                {packs.length > 1 ? "Retry failed packs" : "Retry install"}
               </DropdownMenu.Item>
               <DropdownMenu.Separator />
             {/if}
 
-            {#if ready && previewable.length === 1}
+            {#if packs.length > 1}
+              <DropdownMenu.Sub>
+                <DropdownMenu.SubTrigger class={menuItem}>
+                  <Layers class={menuIcon} />
+                  Packs
+                  <span class="text-muted-foreground ml-auto text-xs">
+                    {activeCount}/{packs.length} on
+                  </span>
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.SubContent class="w-64 rounded-xl p-1.5">
+                  {#each packs as pack, i (pack.id)}
+                    {@const s = packStatuses[i]}
+                    {#if s === "error"}
+                      <DropdownMenu.Item
+                        class={cn(
+                          menuItem,
+                          "text-destructive focus:text-destructive",
+                        )}
+                        onSelect={() => onRetry?.(item, pack)}
+                      >
+                        <TriangleAlert class="size-4" />
+                        <span class="flex-1 truncate">{packLabel(pack)}</span>
+                        <span class="text-xs">Retry</span>
+                      </DropdownMenu.Item>
+                    {:else}
+                      <div class="flex items-center gap-2.5 px-2 py-2 text-sm">
+                        <span
+                          class={cn(
+                            "size-2 shrink-0 rounded-full",
+                            packDotClass(s, pack.storage),
+                          )}
+                        ></span>
+                        <span class="flex-1 truncate">{packLabel(pack)}</span>
+                        <span class="text-muted-foreground text-xs">
+                          {packStatusLabel(pack)}
+                        </span>
+                      </div>
+                    {/if}
+                  {/each}
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Sub>
+              <DropdownMenu.Separator />
+            {/if}
+
+            {#if ready && !cold}
+              <DropdownMenu.Item class={menuItem} onSelect={handleForceCold}>
+                <Snowflake class={menuIcon} />
+                Compress Mod
+              </DropdownMenu.Item>
+            {/if}
+
+            {#if previewable.length === 1}
               <DropdownMenu.Item
                 class={menuItem}
                 onSelect={(e) => previewPack(e, previewable[0])}
@@ -344,7 +487,7 @@
                 Preview in 3D
               </DropdownMenu.Item>
               <DropdownMenu.Separator />
-            {:else if ready && previewable.length > 1}
+            {:else if previewable.length > 1}
               <DropdownMenu.Sub>
                 <DropdownMenu.SubTrigger class={menuItem}>
                   <Box class={menuIcon} />
@@ -388,9 +531,6 @@
                       No presets for this tool
                     </DropdownMenu.Item>
                   {/each}
-                  <DropdownMenu.Item class={menuItem} disabled>
-                    No presets for this tool
-                  </DropdownMenu.Item>
                 </DropdownMenu.SubContent>
               </DropdownMenu.Sub>
               <DropdownMenu.Separator />

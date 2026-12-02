@@ -1,8 +1,7 @@
-import { ToolID } from "../bindings/changeme";
+import { SettingsKey, ToolID } from "../bindings/changeme";
 import { goto } from "$app/navigation";
 import huihuiIcon from "#lib/assets/huihui168.ico";
 import gamebananaIcon from "#lib/assets/gamebananaIcon.png";
-import { page } from "$app/state";
 
 export const tools = [
   {
@@ -10,24 +9,28 @@ export const tools = [
     process: "genshinimpact.exe",
     src: "https://images.gamebanana.com/img/ico/games/686d7fdcbeb5a.png",
     providers: ["gamebanana"],
+    dirKey: SettingsKey.GIMIFolder,
   },
   {
     id: "wwmi",
     process: "client-win64-shipping.exe",
     src: "https://images.gamebanana.com/img/ico/games/686bf76048ba2.png",
     providers: ["gamebanana", "huihui"],
+    dirKey: SettingsKey.WWMIFolder,
   },
   {
     id: "zzmi",
     process: "zenlesszonezero.exe",
     src: "https://images.gamebanana.com/img/ico/games/657d72ea51567.png",
     providers: ["gamebanana", "huihui"],
+    dirKey: SettingsKey.ZZMIFolder,
   },
   {
     id: "srmi",
     process: "starrail.exe",
     src: "https://images.gamebanana.com/img/ico/games/686d7fe451b81.png",
     providers: ["gamebanana", "huihui"],
+    dirKey: SettingsKey.SRMIFolder,
   },
 ];
 

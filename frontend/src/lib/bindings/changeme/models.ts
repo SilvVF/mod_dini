@@ -20,6 +20,12 @@ export interface Action {
     "label": string;
 }
 
+export interface BindingInfo {
+    "name": string;
+    "combo": string;
+    "desc": string;
+}
+
 /**
  * Category is the left-hand navigation entry a setting belongs to.
  */
@@ -30,14 +36,8 @@ export enum Category {
     $zero = "",
 
     CategoryGeneral = "general",
-    CategoryAppearance = "appearance",
-    CategoryMods = "mods",
     CategoryInGame = "in_game",
-    CategoryGameBanana = "gamebanana",
     CategoryFolders = "folders",
-    CategoryTools = "tools",
-    CategoryAdvanced = "advanced",
-    CategoryAbout = "about",
 };
 
 export interface CharacterCategory {
@@ -79,6 +79,12 @@ export interface FolderConfig {
     "pinned": boolean;
     "collapsed": boolean;
     "sort": SortConfig;
+}
+
+export interface HotkeyEvent {
+    "windowId": number;
+    "windowName": string;
+    "event": string;
 }
 
 export enum InstallState {
@@ -322,7 +328,7 @@ export interface Setting {
     /**
      * Key is the stable unique identifier, e.g. "general.language". It is the bolt key.
      */
-    "key": string;
+    "key": SettingsKey;
     "category": Category;
 
     /**

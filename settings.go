@@ -18,22 +18,17 @@ import (
 // Category is the left-hand navigation entry a setting belongs to.
 type Category string
 
+type SettingsKey string
+
 const (
-	CategoryGeneral    Category = "general"
-	CategoryAppearance Category = "appearance"
-	CategoryMods       Category = "mods"
-	CategoryInGame     Category = "in_game"
-	CategoryGameBanana Category = "gamebanana"
-	CategoryFolders    Category = "folders"
-	CategoryTools      Category = "tools"
-	CategoryAdvanced   Category = "advanced"
-	CategoryAbout      Category = "about"
+	CategoryGeneral Category = "general"
+	CategoryInGame  Category = "in_game"
+	CategoryFolders Category = "folders"
 )
 
 // Categories lists every category in navigation order.
 var Categories = []Category{
-	CategoryGeneral, CategoryAppearance, CategoryMods, CategoryInGame,
-	CategoryGameBanana, CategoryFolders, CategoryTools, CategoryAdvanced, CategoryAbout,
+	CategoryGeneral, CategoryInGame, CategoryFolders,
 }
 
 // Kind tells the UI which control to render, and fixes the JSON shape of the value.
@@ -72,13 +67,13 @@ type Action struct {
 // Setting is one row in the settings screen.
 type Setting struct {
 	// Key is the stable unique identifier, e.g. "general.language". It is the bolt key.
-	Key         string   `json:"key"`
-	Category    Category `json:"category"`
-	Section     string   `json:"section,omitempty"` // optional heading inside a category, e.g. "Appearance"
-	Title       string   `json:"title"`
-	Description string   `json:"description,omitempty"`
-	Icon        string   `json:"icon,omitempty"` // icon name resolved by the frontend
-	Kind        Kind     `json:"kind"`
+	Key         SettingsKey `json:"key"`
+	Category    Category    `json:"category"`
+	Section     string      `json:"section,omitempty"` // optional heading inside a category, e.g. "Appearance"
+	Title       string      `json:"title"`
+	Description string      `json:"description,omitempty"`
+	Icon        string      `json:"icon,omitempty"` // icon name resolved by the frontend
+	Kind        Kind        `json:"kind"`
 
 	Editable bool `json:"editable"`
 
@@ -146,7 +141,7 @@ func NewSettingsStore(db *bbolt.DB) (*SettingsStore, error) {
 func (st *SettingsStore) Changes() <-chan Setting { return st.changes }
 
 func checkUniqueKeys(defs []Setting) {
-	seen := make(map[string]Setting, len(defs))
+	seen := make(map[SettingsKey]Setting, len(defs))
 
 	for _, s := range defs {
 		if s.Key == "" {
@@ -196,7 +191,7 @@ func (st *SettingsStore) Sync(defs []Setting) error {
 
 	return st.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket(SETTINGS_BUCKET)
-		live := make(map[string]struct{}, len(defs))
+		live := make(map[SettingsKey]struct{}, len(defs))
 
 		for i, def := range defs {
 			if err := def.validate(); err != nil {
@@ -220,7 +215,7 @@ func (st *SettingsStore) Sync(defs []Setting) error {
 
 		var stale [][]byte
 		_ = b.ForEach(func(k, _ []byte) error {
-			if _, ok := live[string(k)]; !ok {
+			if _, ok := live[SettingsKey(string(k))]; !ok {
 				stale = append(stale, append([]byte(nil), k...)) // k is only valid inside the tx callback
 			}
 			return nil
@@ -466,11 +461,11 @@ func callerLocation(skip int) string {
 	return fmt.Sprintf("%s:%d", filepath.Base(file), line)
 }
 
-func (st *SettingsStore) RegisterActionHandler(settingKey, actionKey string, handler func() error) {
+func (st *SettingsStore) RegisterActionHandler(settingKey SettingsKey, actionKey string, handler func() error) {
 	st.registerActionHandler(settingKey, actionKey, handler, callerLocation(1))
 }
 
-func (st *SettingsStore) registerActionHandler(settingKey, actionKey string, handler func() error, source string) {
+func (st *SettingsStore) registerActionHandler(settingKey SettingsKey, actionKey string, handler func() error, source string) {
 	key := fmt.Sprintf("%s:%s", settingKey, actionKey)
 
 	if prev, ok := st.actionSources[key]; ok {
@@ -498,7 +493,7 @@ func (s Setting) WithActionHandler(store *SettingsStore, id, label string, handl
 
 func newSetting(key SettingsKey, c Category, kind Kind, title, desc string, def any) Setting {
 	return Setting{
-		Key:         string(key),
+		Key:         key,
 		Category:    c,
 		Kind:        kind,
 		Title:       title,

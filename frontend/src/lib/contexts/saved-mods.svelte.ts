@@ -25,6 +25,7 @@ export interface SavedMods {
     files: SubmissionFile[],
     packs: Pack[],
   ): void;
+  compressMod(modId: string): void;
   updateInfo(modId: string, info: ModInfoUpdate): void;
   setAsEnabledPkgs(id: string, ids: string[]): void;
   enablePkg(modId: string, id: string): void;
@@ -59,11 +60,11 @@ function createPresetRecord(data: Preset[]) {
 }
 
 export function setSavedModsContext(
-  initial: () => Record<string, ModSaved>,
+  initialMods: () => Record<string, ModSaved>,
   initialPresets: () => Preset[],
 ) {
   let context = $state<SavedMods>({
-    mods: initial(),
+    mods: initialMods(),
     presets: createPresetRecord(initialPresets()),
     dlProgress: {},
     add(toolId, sub, files, packs) {
@@ -137,6 +138,9 @@ export function setSavedModsContext(
         "Couldn't rename preset",
       );
     },
+    compressMod(modId: string) {
+      run(ModService.CompressMod(modId), "Couldn't compress mod");
+    },
     createPreset(name: string, toolId: string, modIds?: string[]): void {
       const selectedIds = modIds ? new Set(modIds) : undefined;
 
@@ -201,7 +205,7 @@ export function setSavedModsContext(
   });
 
   $effect.pre(() => {
-    const incoming = initial();
+    const incoming = initialMods();
     untrack(() => {
       context.mods = incoming;
     });

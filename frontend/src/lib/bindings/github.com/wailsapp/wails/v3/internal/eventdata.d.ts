@@ -14,6 +14,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "group-removed": number;
             "group-update": main$0.Preset;
+            "hotkey": main$0.HotkeyEvent;
             "ini-file-updated": string;
             "log": main$0.LogEntry;
             "mod-download-progress": main$0.DataProgress;

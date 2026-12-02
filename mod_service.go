@@ -30,7 +30,7 @@ var ErrModBusy = errors.New("this mod is being installed or changed")
 
 type ModService struct {
 	app             *application.App
-	keybindsWindow  *application.WebviewWindow
+	hk              *Hotkeys
 	providers       ProviderRegistry
 	ks              *KeybindStore
 	fs              *FolderStore
@@ -43,18 +43,18 @@ type ModService struct {
 	updateFlight    singleflight.Group
 }
 
-func NewModService(app *application.App, db *bolt.DB) *ModService {
+func NewModService(app *application.App, db *bolt.DB, hk *Hotkeys) *ModService {
 	settingsStore, err := NewSettingsStore(db)
 	if err != nil {
 		panic(err)
 	}
 
 	ms := &ModService{
-		settings:       settingsStore,
-		keybindsWindow: nil,
-		app:            app,
-		db:             db,
-		fs:             &FolderStore{db: db},
+		settings: settingsStore,
+		app:      app,
+		hk:       hk,
+		db:       db,
+		fs:       &FolderStore{db: db},
 		providers: ProviderRegistry{
 			"gamebanana": NewGameBanana(&GbApi{}),
 			"huihui":     &HuiHuiProvider{},
@@ -301,30 +301,27 @@ func (ms *ModService) OpenWindow(path string) {
 	q.Set("route", path)
 	u.RawQuery = q.Encode()
 
-	ms.app.Window.NewWithOptions(
+	window := ms.app.Window.NewWithOptions(
 		application.WebviewWindowOptions{
-			Title:  "Dini",
-			URL:    u.String(),
-			Width:  1280,
-			Height: 800,
+			Title:            "Dini",
+			URL:              u.String(),
+			BackgroundColour: application.NewRGB(6, 7, 15),
+			Width:            1280,
+			Height:           800,
 		},
 	)
+
+	ms.hk.AddWindow(window, false)
 }
 
 func (ms *ModService) OpenKeybindsWindow(toolId ToolID) {
 
-	if ms.keybindsWindow != nil {
-		ms.keybindsWindow.Close()
-	}
-	u := url.URL{
-		Path: "/",
-	}
-
+	u := url.URL{Path: "/"}
 	q := u.Query()
 	q.Set("route", fmt.Sprintf("/keybinds/%s", toolId))
 	u.RawQuery = q.Encode()
 
-	ms.keybindsWindow = ms.app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := ms.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:          "keybinds-window",
 		Width:         460,
 		Height:        680,
@@ -333,6 +330,7 @@ func (ms *ModService) OpenKeybindsWindow(toolId ToolID) {
 		URL:           u.String(),
 		Windows:       application.WindowsWindow{},
 	})
+	ms.hk.AddWindow(window, false)
 }
 
 func (ms *ModService) UpdateKey(update ModKeybindUpdate) error {
@@ -472,6 +470,15 @@ func (ms *ModService) EnablePacks(modID string, ids []string) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+func (ms *ModService) CompressMod(modId string) error {
+	err := ms.EnablePacks(modId, []string{})
+	if err != nil {
+		return err
+	}
+
+	return ms.sweeper.forceSingle(modId)
 }
 
 func (ms *ModService) deactivate(mod ModSaved, p Pack) error {
@@ -760,13 +767,15 @@ func (ms *ModService) Save(toolId ToolID, sub Submission, files []SubmissionFile
 	}
 
 	meta, ok := ms.resolveModMeta(&mod.ToolId, sub.Provider, sub.Category)
+	if !ok && sub.Hero != nil && *sub.Hero != "" {
+		meta, ok = ms.resolveModMeta(&mod.ToolId, "local", *sub.Hero)
+	}
+
 	if ok {
 		mod.ToolId = meta.ToolID
 		mod.CharacterId = meta.CharacterID
 		mod.CharacterSource = "category"
 		mod.Submission.Hero = &meta.CharacterID
-	} else if sub.Hero != nil && *sub.Hero != "" {
-		meta, ok = ms.resolveModMeta(&mod.ToolId, "local", *sub.Hero)
 	}
 
 	log.Printf("[mod] saving mod=%s subProvider=%s subCat=%s subHero=%v packs=%d metaOk=%v meta=%v", mod.ID, sub.Provider, sub.Category, sub.Hero, len(mod.Packs), ok, meta)

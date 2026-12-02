@@ -110,6 +110,26 @@ func (s *Sweeper) finishTask(modID string, task *sweepTask) {
 	task.cancel()
 }
 
+func (s *Sweeper) forceSingle(modID string) error {
+	if s.ctx.Err() != nil {
+		return s.ctx.Err()
+	}
+
+	task, started := s.startTask(modID)
+	if !started {
+		return errors.New("failed to start task")
+	}
+
+	defer s.finishTask(modID, task)
+
+	err := s.sweepMod(modID, true, task.ctx)
+	if !errors.Is(err, context.Canceled) {
+		log.Printf("sweeper: mod %s: %v", modID, err)
+	}
+
+	return err
+}
+
 func (s *Sweeper) doSweep() {
 	var modIDs []string
 
@@ -140,7 +160,7 @@ func (s *Sweeper) doSweep() {
 			continue
 		}
 
-		if err := s.sweepMod(modID, task.ctx); err != nil {
+		if err := s.sweepMod(modID, false, task.ctx); err != nil {
 			if !errors.Is(err, context.Canceled) {
 				log.Printf("sweeper: mod %s: %v", modID, err)
 			}
@@ -152,6 +172,7 @@ func (s *Sweeper) doSweep() {
 
 func (s *Sweeper) sweepMod(
 	modID string,
+	forceCold bool,
 	ctx context.Context,
 ) error {
 	if err := ctx.Err(); err != nil {
@@ -183,7 +204,7 @@ func (s *Sweeper) sweepMod(
 			}
 
 			disabledAt := time.Unix(p.DisabledAt, 0)
-			if now.Before(disabledAt.Add(DISABLE_MAX_TIME)) {
+			if !forceCold && now.Before(disabledAt.Add(DISABLE_MAX_TIME)) {
 				return ErrPackNotReady
 			}
 

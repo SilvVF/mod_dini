@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { Category, type Setting } from "#lib/bindings/changeme/index.ts";
+  import {
+    Category,
+    SettingsKey,
+    type Setting,
+  } from "#lib/bindings/changeme/index.ts";
   import { getSettingsContext } from "#lib/contexts/settings.svelte.ts";
   import { Inbox, Search, SearchX, X } from "@lucide/svelte";
   import type { HTMLAttributes } from "svelte/elements";
@@ -113,7 +117,7 @@
           <section aria-labelledby="section-{title}" class="shrink-0">
             <h2
               id="section-{title}"
-              class="text-muted-foreground mb-2 px-1  text-xs font-bold tracking-wider uppercase"
+              class="text-muted-foreground mb-2 px-1 text-xs font-bold tracking-wider uppercase"
             >
               {title}
             </h2>

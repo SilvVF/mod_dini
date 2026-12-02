@@ -9,6 +9,7 @@ require (
 	github.com/wailsapp/wails/v3 v3.0.0
 	github.com/woozymasta/bcn v0.7.0
 	go.etcd.io/bbolt v1.5.0
+	golang.design/x/hotkey v0.6.4
 	golang.org/x/image v0.48.0
 	golang.org/x/sync v0.25.0
 	gopkg.in/ini.v1 v1.67.3

@@ -38,6 +38,7 @@ func init() {
 	application.RegisterEvent[any](EventUpdatesCheckFinished)
 	application.RegisterEvent[any](EventUpdatesCheckStarted)
 	application.RegisterEvent[LogEntry]("log")
+	application.RegisterEvent[HotkeyEvent]("hotkey")
 }
 
 func main() {
@@ -64,10 +65,14 @@ func main() {
 	}
 	defer db.Close()
 
+	hk := NewHotkeys()
+
 	app := application.New(application.Options{
 		Name:        "mod_dini",
 		Description: "hey mr dini",
-		Services:    []application.Service{},
+		Services: []application.Service{
+			application.NewService(&KeybindsService{h: hk}),
+		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -76,20 +81,25 @@ func main() {
 		},
 	})
 
+	modService := NewModService(app, db, hk)
+
 	sink.SetEmitter(func(e LogEntry) {
 		app.Event.Emit("log", e)
 	})
 
-	app.RegisterService(application.NewService(NewModService(app, db)))
+	hk.attach(app, modService)
+	app.RegisterService(application.NewService(modService))
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "mod_dini",
-		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
-		Width:            1000,
-		Height:           618,
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:            "mod_dini",
+		Width:            1280,
+		Height:           800,
 		BackgroundColour: application.NewRGB(6, 7, 15),
 		URL:              "/",
 	})
+
+	hk.AddWindow(window, true)
+	hk.Start()
 
 	if err = app.Run(); err != nil {
 		log.Fatal(err)

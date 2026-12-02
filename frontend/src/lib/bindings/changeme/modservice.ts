@@ -29,6 +29,10 @@ export function CheckUpdate(modId: string): $CancellablePromise<$models.ModUpdat
     return $Call.ByID(61694842, modId);
 }
 
+export function CompressMod(modId: string): $CancellablePromise<void> {
+    return $Call.ByID(2870120663, modId);
+}
+
 export function CreatePreset(toolId: $models.ToolID, name: string, items: $models.PresetItem[] | null): $CancellablePromise<void> {
     return $Call.ByID(218668122, toolId, name, items);
 }

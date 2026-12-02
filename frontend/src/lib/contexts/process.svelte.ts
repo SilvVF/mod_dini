@@ -1,7 +1,13 @@
 import { Events } from "@wailsio/runtime";
 import { getContext, setContext, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
-import { EventType, ModService, type ProcessEvent } from "../bindings/changeme";
+import {
+  EventType,
+  ModService,
+  ToolID,
+  type ProcessEvent,
+} from "../bindings/changeme";
+import { displayError } from "#lib/state/log-store.svelte.ts";
 
 const CONTEXT_KEY = Symbol("process");
 
@@ -23,6 +29,12 @@ export class ProcessState {
 
   get(key: string): ProcessEvent | undefined {
     return this.#byKey.get(key);
+  }
+
+  launch(toolId: ToolID) {
+    ModService.StartGame(toolId).catch((e) => {
+      displayError(e, "Failed to start game");
+    });
   }
 }
 

@@ -1,5 +1,11 @@
 import { SvelteMap } from "svelte/reactivity";
-import { Kind, ModService, type Category, type Setting } from "../bindings/changeme";
+import {
+  Kind,
+  ModService,
+  SettingsKey,
+  type Category,
+  type Setting,
+} from "../bindings/changeme";
 import { Events } from "@wailsio/runtime";
 import { getContext, setContext, untrack } from "svelte";
 
@@ -17,12 +23,12 @@ export class SettingsState {
     for (const s of initial) this.#byKey.set(s.key, s);
   }
 
-  get(key: string): Setting | undefined {
+  get(key: SettingsKey): Setting | undefined {
     return this.#byKey.get(key);
   }
 
   /** The effective value: the user's value, or the default when unset. */
-  current<T>(key: string): T | undefined {
+  current<T>(key: SettingsKey): T | undefined {
     const s = this.#byKey.get(key);
     if (!s) return undefined;
     return (s.value !== undefined ? s.value : s.default) as T;
@@ -47,7 +53,7 @@ export class SettingsState {
   }
 
   async update(setting: Setting, change: SettingChange) {
-    await ModService.UpdateSetting(setting.key, change.value);
+    await ModService.UpdateSetting(setting.key as SettingsKey, change.value);
   }
 }
 
