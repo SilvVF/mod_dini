@@ -19,7 +19,7 @@ type binding struct {
 	key   hotkey.Key
 	// run returns true if Go fully handled the press.
 	// A nil run, or a false return, forwards the press to one window.
-	run func() bool
+	run func(window *application.WebviewWindow) bool
 }
 
 type BindingInfo struct {
@@ -68,8 +68,7 @@ func (h *Hotkeys) attach(app *application.App, ms *ModService) {
 	h.app, h.ms = app, ms
 }
 
-// AddWindow registers a window for hotkey targeting. Call for every window,
-// before Start() for the main one.
+// registers a window for hotkey targeting.
 func (h *Hotkeys) AddWindow(w *application.WebviewWindow, isMain bool) {
 	h.mu.Lock()
 	h.windows = append(h.windows, w)
@@ -104,8 +103,6 @@ func (h *Hotkeys) AddWindow(w *application.WebviewWindow, isMain bool) {
 // the last focused window if it's visible, otherwise the main window,
 // otherwise any remaining window.
 func (h *Hotkeys) target() *application.WebviewWindow {
-	h.mu.Lock()
-	defer h.mu.Unlock()
 	if h.focused != nil && h.focused.IsVisible() {
 		return h.focused
 	}
@@ -127,8 +124,13 @@ func (h *Hotkeys) bindings() []binding {
 			combo: "Ctrl + Shift + M",
 			mods:  []hotkey.Modifier{hotkey.ModCtrl, hotkey.ModShift},
 			key:   hotkey.KeyM,
-			run: func() bool {
-				return false // frontend handles it
+			run: func(w *application.WebviewWindow) bool {
+				if w != nil && w.Name() == "keybinds-window" {
+					w.Close()
+					return true
+				}
+				// event sent to frontend to open correct tool window
+				return false
 			},
 		},
 		{
@@ -137,7 +139,7 @@ func (h *Hotkeys) bindings() []binding {
 			combo: "Ctrl + Shift + Q",
 			mods:  []hotkey.Modifier{hotkey.ModCtrl, hotkey.ModShift},
 			key:   hotkey.KeyQ,
-			run: func() bool {
+			run: func(w *application.WebviewWindow) bool {
 				h.app.Quit()
 				return true
 			},
@@ -147,11 +149,20 @@ func (h *Hotkeys) bindings() []binding {
 
 func (h *Hotkeys) dispatch(b binding) {
 	log.Println("running", b.name)
-	if b.run != nil && b.run() {
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	target := h.target()
+	if b.run != nil && b.run(target) {
 		return
 	}
-	if w := h.target(); w != nil {
-		w.EmitEvent("hotkey", HotkeyEvent{WindowId: w.ID(), WindowName: w.Name(), Event: b.name})
+	if target != nil {
+		target.EmitEvent("hotkey", HotkeyEvent{
+			WindowId:   target.ID(),
+			WindowName: target.Name(),
+			Event:      b.name,
+		})
 	}
 }
 

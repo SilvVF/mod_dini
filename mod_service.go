@@ -322,13 +322,13 @@ func (ms *ModService) OpenKeybindsWindow(toolId ToolID) {
 	u.RawQuery = q.Encode()
 
 	window := ms.app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:          "keybinds-window",
-		Width:         460,
-		Height:        680,
-		DisableResize: true,
-		AlwaysOnTop:   true,
-		URL:           u.String(),
-		Windows:       application.WindowsWindow{},
+		Name:             "keybinds-window",
+		Width:            460,
+		Height:           680,
+		DisableResize:    true,
+		BackgroundColour: application.NewRGB(6, 7, 15),
+		AlwaysOnTop:      true,
+		URL:              u.String(),
 	})
 	ms.hk.AddWindow(window, false)
 }
